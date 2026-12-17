@@ -1,0 +1,8 @@
+# The host must attest the mounted disk and the original database before restart.
+services:
+  db:
+    restart: "no"
+  api:
+    restart: "no"
+  worker:
+    restart: "no"

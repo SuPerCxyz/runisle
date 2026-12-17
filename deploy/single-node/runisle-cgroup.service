@@ -1,0 +1,11 @@
+[Unit]
+Description=Prepare the dedicated RunIsle cgroup root
+ConditionPathIsReadWrite=/sys/fs/cgroup
+Before=runisle-native-host.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+User=root
+UMask=0077
+ExecStart=/usr/local/sbin/runisle-prepare

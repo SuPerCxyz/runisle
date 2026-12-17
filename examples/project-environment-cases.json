@@ -1,0 +1,1597 @@
+{
+  "schema_version": "3.0",
+  "kind": "synthetic_specification_vectors",
+  "notice": "全部项目、身份、版本组合、URL、制品和结果均为合成规格向量。本文件未运行产品测试，不能作为功能已实现或测试通过的证明。",
+  "execution_status": "not_executed",
+  "contract": "docs/DOMAIN_CONTRACTS.md + docs/PROJECT_IDENTITY_AND_ENVIRONMENT_HISTORY.md + contracts/mcp-tools.json",
+  "driver_notes": [
+    "operation 是验收驱动的语义动作，不声明同名 MCP 工具；驱动必须映射到合同中的真实 API/MCP/服务方法。",
+    "then 中的业务断言需要由实际响应、数据库、RuntimeAdapter 观测、字节统计和产物共同验证，不可仅返回预制 JSON。",
+    "所有 .example.invalid/.invalid URL 和 synthetic ID 均须在受控本地测试 fixture 中解析或替换；本向量不授权访问外部真实目标。",
+    "e2e 用例须运行受测 E2B Runtime 或 native Firecracker 与真实浏览器；无能力时报告 environment_blocked，不改成 passed。",
+    "执行后另存含 case_id/backend_version/observed_result/evidence 的报告；不得把本文件 execution_status 改为 passed 来代替报告。"
+  ],
+  "wire_enums": {
+    "project_kind": [
+      "git",
+      "directory",
+      "archive",
+      "artifact",
+      "target_only",
+      "empty",
+      "mixed"
+    ],
+    "identity_kind": [
+      "git_repository",
+      "local_connector",
+      "platform_manifest",
+      "test_suite",
+      "external_application"
+    ],
+    "project_resolution": [
+      "matched",
+      "ambiguous",
+      "not_found",
+      "binding_conflict",
+      "unknown"
+    ],
+    "environment_resolution": [
+      "resolved",
+      "needs_selection",
+      "needs_revalidation",
+      "incompatible",
+      "blocked"
+    ],
+    "task_kind": [
+      "develop",
+      "debug",
+      "build",
+      "unit_test",
+      "integration_test",
+      "e2e",
+      "analysis"
+    ],
+    "role": [
+      "workspace",
+      "app_under_test",
+      "test_runner",
+      "dependency"
+    ],
+    "provider_kind": [
+      "e2b_runtime",
+      "native_firecracker"
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "PE-001",
+      "description": "无 Git 目录跨会话复用已登记项目和有效任务环境",
+      "test_layer": "e2e",
+      "given": {
+        "project_kind": "directory",
+        "project_id": "synthetic-project-a",
+        "git_present": false,
+        "identity": {
+          "kind": "local_connector",
+          "connector_instance_id": "synthetic-connector-1",
+          "token_valid": true,
+          "authorized_root": "/synthetic/allowed"
+        },
+        "binding": {
+          "task_kind": "build",
+          "role": "workspace",
+          "profile_id": "synthetic-profile-build",
+          "profile_revision_id": "synthetic-profile-build-r1",
+          "valid": true
+        },
+        "saved_source_revision": "synthetic-manifest-a1",
+        "source_unchanged": true
+      },
+      "when": {
+        "operation": "session.open",
+        "new_business_session": true,
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "build",
+          "role": "workspace"
+        },
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "then": {
+        "resolution": {
+          "status": "matched"
+        },
+        "project_id": "synthetic-project-a",
+        "remote_check_status": "not_checked",
+        "environment_resolution": {
+          "status": "resolved"
+        },
+        "profile_revision_id": "synthetic-profile-build-r1",
+        "new_project_created": false,
+        "client_full_reupload": false
+      },
+      "evidence_required": [
+        "project resolution evidence",
+        "locked plan record",
+        "transfer byte counters",
+        "profile binding read"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-002",
+      "description": "授权目录改名不改变 Project 主键",
+      "test_layer": "service",
+      "given": {
+        "identity": {
+          "kind": "local_connector",
+          "connector_instance_id": "synthetic-connector-1",
+          "token_valid": true
+        },
+        "old_path": "/synthetic/allowed/old",
+        "new_path": "/synthetic/allowed/new",
+        "path_update_authorized": true,
+        "project_id": "synthetic-project-a"
+      },
+      "when": {
+        "operation": "project.resolve",
+        "current_path": "/synthetic/allowed/new"
+      },
+      "then": {
+        "resolution": {
+          "status": "matched"
+        },
+        "project_id": "synthetic-project-a",
+        "identity_record_preserved": true,
+        "new_project_created": false
+      },
+      "evidence_required": [
+        "connector registration audit",
+        "resolution evidence"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-003",
+      "description": "复制 opaque token 到另一 connector 不获得身份或权限",
+      "test_layer": "service",
+      "given": {
+        "stored_connector_instance_id": "synthetic-connector-1",
+        "request_connector_instance_id": "synthetic-connector-2",
+        "copied_token_present": true,
+        "verified_binding": false
+      },
+      "when": {
+        "operation": "project.resolve",
+        "hints": {
+          "kind": "local_connector"
+        }
+      },
+      "then": {
+        "token_verification": false,
+        "auto_merge": false,
+        "auto_execution": false,
+        "private_project_metadata_disclosed": false
+      },
+      "evidence_required": [
+        "token issuer/connector validation",
+        "authorized result projection"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-004",
+      "description": "平台签发的 manifest binding 可识别已有项目",
+      "test_layer": "service",
+      "given": {
+        "identity": {
+          "kind": "platform_manifest",
+          "signature_valid": true,
+          "issuer_registered": true,
+          "revoked": false,
+          "project_id": "synthetic-project-a"
+        },
+        "project_acl_allowed": true
+      },
+      "when": {
+        "operation": "project.resolve",
+        "present_signed_binding": true
+      },
+      "then": {
+        "resolution": {
+          "status": "matched"
+        },
+        "project_id": "synthetic-project-a",
+        "content_hash_used_as_project_key": false
+      },
+      "evidence_required": [
+        "signature and revocation verification",
+        "ACL decision"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-005",
+      "description": "伪造签名或撤销的 manifest binding 不触发执行",
+      "test_layer": "service",
+      "given": {
+        "identity": {
+          "kind": "platform_manifest",
+          "signature_valid": false,
+          "revoked": true
+        },
+        "weak_name_match": true
+      },
+      "when": {
+        "operation": "project.resolve",
+        "present_signed_binding": true
+      },
+      "then": {
+        "identity_verified": false,
+        "auto_execution": false,
+        "auto_merge": false
+      },
+      "evidence_required": [
+        "verification rejection",
+        "absence of runtime create operation"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-006",
+      "description": "受信测试注册表 suite UUID 可识别无 Git 项目",
+      "test_layer": "service",
+      "given": {
+        "project_kind": "target_only",
+        "identity": {
+          "kind": "test_suite",
+          "issuer_namespace": "synthetic-test-registry",
+          "suite_id": "synthetic-suite-1",
+          "registration_verified": true
+        },
+        "registered_project_id": "synthetic-project-tests"
+      },
+      "when": {
+        "operation": "project.resolve",
+        "suite_id": "synthetic-suite-1"
+      },
+      "then": {
+        "resolution": {
+          "status": "matched"
+        },
+        "project_id": "synthetic-project-tests",
+        "remote_check_status": "not_checked"
+      },
+      "evidence_required": [
+        "suite registry binding",
+        "project ACL decision"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-007",
+      "description": "测试文件任意声明 UUID 只能提供未验证线索",
+      "test_layer": "service",
+      "given": {
+        "suite_id_from_uploaded_json": "synthetic-suite-1",
+        "registered_issuer_verified": false,
+        "no_session_binding": true
+      },
+      "when": {
+        "operation": "project.resolve",
+        "hints": {
+          "kind": "test_suite"
+        }
+      },
+      "then": {
+        "auto_match": false,
+        "auto_execution": false,
+        "registration_or_selection_needed": true
+      },
+      "evidence_required": [
+        "identity provenance",
+        "absence of execution"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-008",
+      "description": "外部应用 ID 按受信 namespace 识别，URL 变更不另建项目",
+      "test_layer": "service",
+      "given": {
+        "identity": {
+          "kind": "external_application",
+          "issuer_namespace": "synthetic-app-registry",
+          "external_app_id": "synthetic-app-41",
+          "verified": true
+        },
+        "project_id": "synthetic-project-tests",
+        "old_url": "https://old.example.invalid",
+        "new_url": "https://new.example.invalid"
+      },
+      "when": {
+        "operation": "project.resolve",
+        "verified_external_app_id": "synthetic-app-41"
+      },
+      "then": {
+        "resolution": {
+          "status": "matched"
+        },
+        "project_id": "synthetic-project-tests",
+        "new_project_created": false,
+        "target_configuration_requires_independent_validation": true
+      },
+      "evidence_required": [
+        "external registry proof",
+        "unchanged Project row"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-009",
+      "description": "同一 Git 稳定仓库关联多个 Project 时仍需消歧",
+      "test_layer": "service",
+      "given": {
+        "identity": {
+          "kind": "git_repository",
+          "provider_instance_id": "synthetic-git-1",
+          "provider_repo_id": "synthetic-repo-1",
+          "verified": true
+        },
+        "visible_project_matches": [
+          "synthetic-project-a",
+          "synthetic-project-b"
+        ],
+        "scope_unspecified": true
+      },
+      "when": {
+        "operation": "project.resolve"
+      },
+      "then": {
+        "resolution": {
+          "status": "ambiguous"
+        },
+        "auto_execution": false,
+        "projects_merged": false
+      },
+      "evidence_required": [
+        "candidate ACL projection"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-010",
+      "description": "同名、同内容 hash 的两个目录项目保持独立",
+      "test_layer": "service",
+      "given": {
+        "projects": [
+          {
+            "project_id": "synthetic-project-a",
+            "name": "demo",
+            "manifest_hash": "synthetic-shared-hash"
+          },
+          {
+            "project_id": "synthetic-project-b",
+            "name": "demo",
+            "manifest_hash": "synthetic-shared-hash"
+          }
+        ],
+        "no_verified_identity": true
+      },
+      "when": {
+        "operation": "project.resolve",
+        "weak_hints": {
+          "name": "demo",
+          "manifest_hash": "synthetic-shared-hash"
+        }
+      },
+      "then": {
+        "auto_merge": false,
+        "auto_execution": false,
+        "hash_dedup_does_not_share_acl": true
+      },
+      "evidence_required": [
+        "two Project rows",
+        "candidate-only response"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-011",
+      "description": "同一个测试 URL 不能合并项目",
+      "test_layer": "service",
+      "given": {
+        "projects": [
+          "synthetic-project-a",
+          "synthetic-project-b"
+        ],
+        "target_url": "https://app.example.invalid",
+        "separate_target_ids": [
+          "synthetic-target-a",
+          "synthetic-target-b"
+        ],
+        "no_verified_identity": true
+      },
+      "when": {
+        "operation": "project.resolve",
+        "weak_hints": {
+          "target_url": "https://app.example.invalid"
+        }
+      },
+      "then": {
+        "auto_merge": false,
+        "auto_execution": false,
+        "shared_auth_state": false
+      },
+      "evidence_required": [
+        "project and target records",
+        "candidate-only result"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-012",
+      "description": "另一租户的有效 identity 不泄露项目存在性",
+      "test_layer": "service",
+      "given": {
+        "caller_tenant": "synthetic-tenant-a",
+        "identity_tenant": "synthetic-tenant-b",
+        "identity_verified": true,
+        "project_acl_allowed": false
+      },
+      "when": {
+        "operation": "project.resolve"
+      },
+      "then": {
+        "private_project_metadata_disclosed": false,
+        "hidden_candidate_count_disclosed": false,
+        "auto_execution": false
+      },
+      "evidence_required": [
+        "tenant-filtered query",
+        "redacted API response"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-013",
+      "description": "explicit_project_id 与当前 Session 冲突先拒绝改绑",
+      "test_layer": "service",
+      "given": {
+        "session_id": "synthetic-session-1",
+        "bound_project_id": "synthetic-project-a",
+        "workspace_dirty": true,
+        "binding_version": 3
+      },
+      "when": {
+        "operation": "project.resolve",
+        "explicit_project_id": "synthetic-project-b"
+      },
+      "then": {
+        "resolution": {
+          "status": "binding_conflict"
+        },
+        "reason_code": "BINDING_CONFLICT",
+        "bound_project_id": "synthetic-project-a",
+        "binding_version": 3,
+        "runtime_operation_created": false,
+        "old_workspace_preserved": true
+      },
+      "evidence_required": [
+        "unchanged session binding",
+        "conflict response",
+        "no runtime calls"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-014",
+      "description": "受控 switch 以 CAS 更换绑定并保留旧 dirty Workspace",
+      "test_layer": "integration",
+      "given": {
+        "old_project_id": "synthetic-project-a",
+        "old_workspace_id": "synthetic-workspace-a",
+        "dirty_state": "dirty",
+        "binding_version": 3,
+        "save_policy_authorized": true,
+        "new_project_acl_allowed": true
+      },
+      "when": {
+        "operation": "session.switch",
+        "explicit_project_id": "synthetic-project-b",
+        "expected_binding_version": 3
+      },
+      "then": {
+        "new_bound_project_id": "synthetic-project-b",
+        "binding_version": 4,
+        "old_workspace_deleted": false,
+        "switch_audit_appended": true,
+        "unsaved_state_displayed": true
+      },
+      "evidence_required": [
+        "CAS transaction",
+        "switch audit",
+        "old workspace/checkpoint state"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-015",
+      "description": "旧版本 switch 不覆盖他人已更新绑定",
+      "test_layer": "service",
+      "given": {
+        "binding_version": 4,
+        "bound_project_id": "synthetic-project-c"
+      },
+      "when": {
+        "operation": "session.switch",
+        "explicit_project_id": "synthetic-project-b",
+        "expected_binding_version": 3
+      },
+      "then": {
+        "error": "STALE_VERSION",
+        "bound_project_id": "synthetic-project-c",
+        "binding_version": 4
+      },
+      "evidence_required": [
+        "transaction conflict response"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-016",
+      "description": "一项目多任务默认互不覆盖",
+      "test_layer": "service",
+      "given": {
+        "project_id": "synthetic-project-a",
+        "bindings": [
+          {
+            "task_kind": "unit_test",
+            "role": "workspace",
+            "profile_id": "synthetic-profile-unit"
+          },
+          {
+            "task_kind": "e2e",
+            "role": "test_runner",
+            "profile_id": "synthetic-profile-chromium"
+          }
+        ],
+        "latest_success_history": {
+          "task_kind": "analysis",
+          "role": "workspace",
+          "profile_id": "synthetic-profile-python"
+        }
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "unit_test",
+          "role": "workspace"
+        },
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "resolved"
+        },
+        "profile_id": "synthetic-profile-unit",
+        "default_bindings_mutated": false,
+        "latest_history_used_as_global_default": false
+      },
+      "evidence_required": [
+        "selected binding evidence",
+        "unchanged binding rows"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-017",
+      "description": "同级环境默认候选不使用 last_used 静默决策",
+      "test_layer": "service",
+      "given": {
+        "matching_bindings": [
+          "synthetic-binding-1",
+          "synthetic-binding-2"
+        ],
+        "same_specificity": true,
+        "last_used": "synthetic-binding-2"
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "needs_selection"
+        },
+        "runtime_operation_created": false
+      },
+      "evidence_required": [
+        "candidate explanations",
+        "absence of runtime calls"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-018",
+      "description": "scope 路径按片段匹配而非字符串前缀",
+      "test_layer": "service",
+      "given": {
+        "binding_scope": {
+          "kind": "path",
+          "source_id": "synthetic-source-app",
+          "path": "services/api"
+        },
+        "request_scope": {
+          "kind": "path",
+          "source_id": "synthetic-source-app",
+          "path": "services/api2"
+        },
+        "no_other_binding": true
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "then": {
+        "binding_eligible": false,
+        "inherited_from_similar_prefix": false,
+        "auto_execution": false
+      },
+      "evidence_required": [
+        "scope matcher decision"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-019",
+      "description": "有效指纹与策略使新会话复用环境配置",
+      "test_layer": "e2e",
+      "given": {
+        "profile_id": "synthetic-profile-e2e",
+        "profile_revision_id": "synthetic-profile-e2e-r1",
+        "fingerprint_matches": true,
+        "acl_valid": true,
+        "policy_valid": true,
+        "capability_valid": true,
+        "verification_fresh": true,
+        "saved_manifest_present": true
+      },
+      "when": {
+        "operation": "session.open",
+        "environment_context": {
+          "scope": {
+            "kind": "source",
+            "source_id": "synthetic-source-tests"
+          },
+          "task_kind": "e2e",
+          "role": "test_runner",
+          "target_id": "synthetic-target-staging"
+        },
+        "environment_request": {
+          "mode": "auto"
+        },
+        "new_session": true
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "resolved"
+        },
+        "profile_revision_id": "synthetic-profile-e2e-r1",
+        "client_full_reupload": false,
+        "compute_instance_reuse_required": false,
+        "plan_id_generated": true
+      },
+      "evidence_required": [
+        "locked plan",
+        "reuse decisions",
+        "byte counters"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-020",
+      "description": "普通源码变化允许复用环境但必须固定新源版本",
+      "test_layer": "service",
+      "given": {
+        "old_source_revision": "synthetic-manifest-a1",
+        "new_source_revision": "synthetic-manifest-a2",
+        "environment_fingerprint_unchanged": true,
+        "profile_revision_id": "synthetic-profile-r1"
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "resolved"
+        },
+        "profile_revision_id": "synthetic-profile-r1",
+        "plan_source_revision": "synthetic-manifest-a2",
+        "old_plan_mutated": false,
+        "unnecessary_image_rebuild": false
+      },
+      "evidence_required": [
+        "fingerprint comparison",
+        "new plan and source reference"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-021",
+      "description": "lockfile 变化触发复核，不能直接沿用成功历史",
+      "test_layer": "service",
+      "given": {
+        "binding_profile_revision": "synthetic-profile-r1",
+        "recorded_dependency_fingerprint": "synthetic-lock-a",
+        "observed_dependency_fingerprint": "synthetic-lock-b",
+        "history_last_success": true
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "needs_revalidation"
+        },
+        "auto_execute_before_validation": false,
+        "history_success_overrides_constraint": false
+      },
+      "evidence_required": [
+        "lockfile delta",
+        "revalidation reason"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-022",
+      "description": "profile 更新产生新 revision 而不改写旧计划和历史",
+      "test_layer": "service",
+      "given": {
+        "profile_id": "synthetic-profile-e2e",
+        "old_profile_revision_id": "synthetic-profile-e2e-r1",
+        "old_plan_id": "synthetic-plan-1",
+        "old_history_exists": true
+      },
+      "when": {
+        "operation": "profile.revise_then_binding.update",
+        "new_profile_revision_id": "synthetic-profile-e2e-r2",
+        "authorized": true
+      },
+      "then": {
+        "old_revision_unchanged": true,
+        "old_plan_revision": "synthetic-profile-e2e-r1",
+        "new_binding_revision": "synthetic-profile-e2e-r2",
+        "old_history_unchanged": true
+      },
+      "evidence_required": [
+        "immutable revision rows",
+        "binding CAS audit"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-023",
+      "description": "归档 profile 不再被新的自动会话选中",
+      "test_layer": "service",
+      "given": {
+        "profile_lifecycle": "archived",
+        "successful_history_exists": true,
+        "binding_points_to_archived_profile": true
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "blocked"
+        },
+        "auto_execution": false,
+        "history_still_readable_if_authorized": true
+      },
+      "evidence_required": [
+        "lifecycle validation",
+        "read-only history response"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-024",
+      "description": "ACL 撤销使已有 locked plan 不能继续启动",
+      "test_layer": "service",
+      "given": {
+        "plan_id": "synthetic-plan-1",
+        "plan_previously_resolved": true,
+        "project_acl_now_allowed": false
+      },
+      "when": {
+        "operation": "session.open",
+        "environment_request": {
+          "mode": "locked_plan",
+          "plan_id": "synthetic-plan-1"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "blocked"
+        },
+        "runtime_operation_created": false,
+        "cached_authorization_reused": false
+      },
+      "evidence_required": [
+        "fresh authorization decision",
+        "no runtime create"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-025",
+      "description": "target URL 配置 revision 变更使计划复核而项目保持不变",
+      "test_layer": "service",
+      "given": {
+        "project_id": "synthetic-project-tests",
+        "target_id": "synthetic-target-staging",
+        "plan_target_revision": "synthetic-target-r1",
+        "current_target_revision": "synthetic-target-r2",
+        "policy_authorizes_new_target_scope": true
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_context": {
+          "scope": {
+            "kind": "source",
+            "source_id": "synthetic-source-tests"
+          },
+          "task_kind": "e2e",
+          "role": "test_runner",
+          "target_id": "synthetic-target-staging"
+        },
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "needs_revalidation"
+        },
+        "project_id": "synthetic-project-tests",
+        "new_project_created": false,
+        "old_target_credentials_implicitly_copied": false
+      },
+      "evidence_required": [
+        "target version diff",
+        "new plan after validation"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-026",
+      "description": "E2B 移动 tag 不改变已锁定的实际 build",
+      "test_layer": "integration",
+      "given": {
+        "provider_kind": "e2b_runtime",
+        "runtime_instance_id": "synthetic-e2b-1",
+        "plan_build_id": "synthetic-build-a",
+        "provider_tag": "default",
+        "tag_now_points_to": "synthetic-build-b",
+        "build_a_available": true
+      },
+      "when": {
+        "operation": "runtime.create_from_plan",
+        "plan_id": "synthetic-plan-build-a"
+      },
+      "then": {
+        "actual_build_id": "synthetic-build-a",
+        "silently_uses_build_b": false,
+        "actual_build_verified": true
+      },
+      "evidence_required": [
+        "provider request/response",
+        "actual build observation"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-027",
+      "description": "启动时工具链实测与计划不一致不能标记就绪",
+      "test_layer": "service",
+      "given": {
+        "plan_toolchain": {
+          "go": "1.25.0"
+        },
+        "observed_toolchain": {
+          "go": "1.24.0"
+        },
+        "artifact_build_matches": true
+      },
+      "when": {
+        "operation": "runtime.verify_environment"
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "needs_revalidation"
+        },
+        "environment_ready": false,
+        "user_task_started": false
+      },
+      "evidence_required": [
+        "toolchain probe stdout",
+        "readiness gate"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-028",
+      "description": "同镜像两个任务独立激活语言版本",
+      "test_layer": "e2e",
+      "given": {
+        "installed_go_versions": [
+          "1.24.0",
+          "1.25.0"
+        ],
+        "tasks": [
+          {
+            "task_id": "synthetic-task-a",
+            "selected_go": "1.24.0"
+          },
+          {
+            "task_id": "synthetic-task-b",
+            "selected_go": "1.25.0"
+          }
+        ]
+      },
+      "when": {
+        "operation": "task.run_concurrently",
+        "activation_scope": "process"
+      },
+      "then": {
+        "actual_task_a_go": "1.24.0",
+        "actual_task_b_go": "1.25.0",
+        "global_path_modified": false,
+        "workspace_ids_distinct": true,
+        "shared_writable_gitdir": false
+      },
+      "evidence_required": [
+        "per-process version probes",
+        "workspace/lease records",
+        "global config diff"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-029",
+      "description": "已安装版本的未测试组合不能自动声明受支持",
+      "test_layer": "service",
+      "given": {
+        "installed": {
+          "node": [
+            "22.0.0",
+            "24.0.0"
+          ],
+          "runner": [
+            "synthetic-runner-1",
+            "synthetic-runner-2"
+          ]
+        },
+        "tested_combinations": [
+          {
+            "node": "22.0.0",
+            "runner": "synthetic-runner-1"
+          }
+        ],
+        "requested": {
+          "node": "24.0.0",
+          "runner": "synthetic-runner-2"
+        }
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "needs_revalidation"
+        },
+        "combination_marked_tested_before_probe": false,
+        "user_task_started": false
+      },
+      "evidence_required": [
+        "verification matrix lookup",
+        "probe operation record"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-030",
+      "description": "无 Git suite 小幅修改只上传缺失内容",
+      "test_layer": "integration",
+      "given": {
+        "project_kind": "target_only",
+        "saved_manifest_files": {
+          "test-a.spec.ts": "synthetic-hash-a",
+          "test-b.spec.ts": "synthetic-hash-b"
+        },
+        "local_manifest_files": {
+          "test-a.spec.ts": "synthetic-hash-a2",
+          "test-b.spec.ts": "synthetic-hash-b"
+        }
+      },
+      "when": {
+        "operation": "source.sync_plan_apply",
+        "source_id": "synthetic-source-tests"
+      },
+      "then": {
+        "upload_file_paths": [
+          "test-a.spec.ts"
+        ],
+        "full_reupload": false,
+        "new_manifest_published_after_verification": true,
+        "project_id_changed": false
+      },
+      "evidence_required": [
+        "sync missing-content plan",
+        "wire byte counters",
+        "manifest verification"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-031",
+      "description": "中断上传不是用户删除",
+      "test_layer": "service",
+      "given": {
+        "previous_manifest": [
+          "test-a.spec.ts",
+          "test-b.spec.ts"
+        ],
+        "upload_interrupted": true,
+        "delete_tombstones": []
+      },
+      "when": {
+        "operation": "source.sync_apply"
+      },
+      "then": {
+        "test_b_deleted": false,
+        "partial_manifest_published": false,
+        "prior_durable_revision_preserved": true
+      },
+      "evidence_required": [
+        "object set",
+        "atomic manifest transaction"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-032",
+      "description": "无 Git 项目在三种真实浏览器完成同套件矩阵",
+      "test_layer": "e2e",
+      "given": {
+        "project_kind": "target_only",
+        "suite_revision": "synthetic-suite-r1",
+        "target_id": "synthetic-target-staging",
+        "target_fixture_authorized": true,
+        "matrix_engines": [
+          "chromium",
+          "firefox",
+          "webkit"
+        ],
+        "required_cells": 3
+      },
+      "when": {
+        "operation": "test.run_matrix",
+        "test_plan_id": "synthetic-test-plan-1",
+        "use_real_browsers": true
+      },
+      "then": {
+        "actual_engines": [
+          "chromium",
+          "firefox",
+          "webkit"
+        ],
+        "browser_versions_recorded": true,
+        "independent_workspace_ids": true,
+        "independent_user_data_dirs": true,
+        "required_cell_count": 3,
+        "success_requires_all_required_cells": true
+      },
+      "evidence_required": [
+        "three browser launch probes",
+        "per-cell reports",
+        "artifact ACL and prefixes",
+        "matrix summary"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-033",
+      "description": "未配置 Safari endpoint 时明确阻塞，不用 Linux WebKit 冒充",
+      "test_layer": "service",
+      "given": {
+        "requested_browser": {
+          "product": "safari",
+          "os": "macos"
+        },
+        "available_capability": {
+          "engine": "webkit",
+          "os": "linux"
+        },
+        "remote_browser_provider_configured": false,
+        "generic_webdriver_adapter_implemented": true
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_context": {
+          "scope": {
+            "kind": "source",
+            "source_id": "synthetic-source-tests"
+          },
+          "task_kind": "e2e",
+          "role": "test_runner",
+          "target_id": "synthetic-target-staging"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "blocked"
+        },
+        "reason_code": "BROWSER_ENDPOINT_NOT_CONFIGURED",
+        "claimed_safari_test_pass": false,
+        "silent_substitution": false,
+        "local_webkit_satisfies_safari_request": false
+      },
+      "evidence_required": [
+        "capability conflict report"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-034",
+      "description": "runner 与浏览器二进制版本不匹配触发验证",
+      "test_layer": "service",
+      "given": {
+        "runner_version": "synthetic-runner-2",
+        "installed_binary_compatible_with": "synthetic-runner-1",
+        "browser_engine": "chromium"
+      },
+      "when": {
+        "operation": "environment.resolve",
+        "environment_context": {
+          "scope": {
+            "kind": "source",
+            "source_id": "synthetic-source-tests"
+          },
+          "task_kind": "e2e",
+          "role": "test_runner",
+          "target_id": "synthetic-target-staging"
+        }
+      },
+      "then": {
+        "environment_resolution": {
+          "status": "needs_revalidation"
+        },
+        "task_starts_before_browser_probe": false
+      },
+      "evidence_required": [
+        "runner/binary compatibility evidence"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-035",
+      "description": "不同目标和并行账号的认证状态不串用",
+      "test_layer": "integration",
+      "given": {
+        "targets": [
+          "synthetic-target-staging",
+          "synthetic-target-production"
+        ],
+        "secretrefs": [
+          "synthetic-secretref-staging",
+          "synthetic-secretref-production"
+        ],
+        "parallel_tests_modify_backend_state": true
+      },
+      "when": {
+        "operation": "test.run_matrix",
+        "isolated_account_fixtures": true
+      },
+      "then": {
+        "auth_states_separated_by_target_and_account": true,
+        "auth_state_in_plain_checkpoint": false,
+        "secret_values_in_history": false,
+        "secret_values_in_logs": false,
+        "server_state_fixture_isolated": true
+      },
+      "evidence_required": [
+        "secret injection references",
+        "artifact exclusion manifest",
+        "parallel fixture results"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-036",
+      "description": "目标跳转超出已授权测试范围时阻止继续",
+      "test_layer": "integration",
+      "given": {
+        "target_id": "synthetic-target-staging",
+        "allowed_origin": "https://app.example.invalid",
+        "redirect_origin": "https://other.example.invalid",
+        "new_origin_authorized": false
+      },
+      "when": {
+        "operation": "test.navigation"
+      },
+      "then": {
+        "redirect_followed": false,
+        "out_of_scope_request_sent": false,
+        "scope_failure_recorded": true
+      },
+      "evidence_required": [
+        "network policy decision",
+        "test report"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-037",
+      "description": "矩阵部分失败不汇总成全通过",
+      "test_layer": "service",
+      "given": {
+        "required_cells": [
+          "chromium",
+          "firefox",
+          "webkit"
+        ],
+        "cell_results": {
+          "chromium": "passed",
+          "firefox": "failed",
+          "webkit": "not_run"
+        }
+      },
+      "when": {
+        "operation": "test.aggregate_results"
+      },
+      "then": {
+        "overall_passed": false,
+        "failed_cells": [
+          "firefox"
+        ],
+        "not_run_cells": [
+          "webkit"
+        ],
+        "all_cell_results_preserved": true
+      },
+      "evidence_required": [
+        "matrix report"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-038",
+      "description": "测试重试保留初次失败历史",
+      "test_layer": "service",
+      "given": {
+        "test_run_id": "synthetic-test-run-1",
+        "cell_id": "synthetic-cell-firefox",
+        "attempt_1": "failed",
+        "retry_authorized": true
+      },
+      "when": {
+        "operation": "test.retry_cell",
+        "attempt_2_actual_result": "passed"
+      },
+      "then": {
+        "new_attempt_created": true,
+        "attempt_1_evidence_preserved": true,
+        "attempt_2_result": "passed",
+        "reported_as_first_attempt_pass": false,
+        "binding_default_changed": false
+      },
+      "evidence_required": [
+        "attempt rows",
+        "append-only usage events",
+        "retry outcome report"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-039",
+      "description": "客户端不能手工提交环境成功历史",
+      "test_layer": "service",
+      "given": {
+        "caller_can_run_tasks": true,
+        "caller_cannot_write_history": true,
+        "actual_attempt_exists": false
+      },
+      "when": {
+        "operation": "history.write_attempted",
+        "payload": {
+          "success": true
+        }
+      },
+      "then": {
+        "request_rejected": true,
+        "success_history_created": false
+      },
+      "evidence_required": [
+        "authorization error",
+        "absence of history insert"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-040",
+      "description": "相同终态事件重投只形成一次事实",
+      "test_layer": "service",
+      "given": {
+        "attempt_id": "synthetic-attempt-1",
+        "event_id": "synthetic-terminal-event-1",
+        "existing_history_event": true
+      },
+      "when": {
+        "operation": "history.ingest_observed_terminal_event",
+        "same_event_replayed": true
+      },
+      "then": {
+        "duplicate_terminal_history_rows": 0,
+        "default_binding_mutated": false,
+        "original_event_unchanged": true
+      },
+      "evidence_required": [
+        "idempotency key/unique index evidence"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-041",
+      "description": "TTL 删除计算保留非 Git suite、绑定与历史",
+      "test_layer": "e2e",
+      "given": {
+        "project_kind": "target_only",
+        "durable_checkpoint_exists": true,
+        "environment_bindings": 3,
+        "history_events": 4,
+        "sandbox_ttl_expired": true
+      },
+      "when": {
+        "operation": "sandbox.expire_and_release"
+      },
+      "then": {
+        "compute_released": true,
+        "project_deleted": false,
+        "suite_revision_deleted": false,
+        "environment_bindings": 3,
+        "history_events_at_least": 4,
+        "new_session_can_restore": true
+      },
+      "evidence_required": [
+        "provider deletion observation",
+        "retained metadata and objects",
+        "restore probe"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-042",
+      "description": "保存失败且唯一工作副本存在时不得安全删除数据",
+      "test_layer": "integration",
+      "given": {
+        "save_operation_failed": true,
+        "workspace_is_only_current_copy": true,
+        "ttl_expired": true,
+        "prior_checkpoint_id": "synthetic-checkpoint-old",
+        "independent_persistent_copy_or_verified_retention_strategy_available": true
+      },
+      "when": {
+        "operation": "sandbox.cleanup_with_persistence_guard"
+      },
+      "then": {
+        "save_state": "failed",
+        "reason_code": "SAVE_FAILED_RETAINED",
+        "only_workspace_copy_deleted": false,
+        "prior_durable_checkpoint_changed": false,
+        "compute_lifetime_still_bounded_by_backend_retention_strategy": true
+      },
+      "evidence_required": [
+        "storage error",
+        "cleanup state and retained reference",
+        "prior checkpoint verification"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-043",
+      "description": "没有 COW 仍能完整复制独立 Workspace",
+      "test_layer": "integration",
+      "given": {
+        "reflink_supported": false,
+        "provider_fork_supported": false,
+        "durable_manifest_available": true
+      },
+      "when": {
+        "operation": "workspace.create_private_copy",
+        "copies": 2
+      },
+      "then": {
+        "method": "full_verified_materialization",
+        "workspace_ids_distinct": true,
+        "writable_storage_shared": false,
+        "source_hashes_match": true
+      },
+      "evidence_required": [
+        "copy and checksum report",
+        "write-isolation probe"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-044",
+      "description": "lease 过期但旧写者未 fencing 时不能重挂同卷",
+      "test_layer": "integration",
+      "given": {
+        "old_lease_expired": true,
+        "old_writer_fenced": false,
+        "same_rw_volume_requested": true
+      },
+      "when": {
+        "operation": "workspace.attach",
+        "new_writer": "synthetic-task-new"
+      },
+      "then": {
+        "attach_same_rw_volume": false,
+        "reason_code": "ATTACHMENT_UNCERTAIN",
+        "readiness": {
+          "workspace_ready": false
+        },
+        "may_clone_verified_immutable_checkpoint": true
+      },
+      "evidence_required": [
+        "attachment/fencing checks",
+        "blocked mount evidence"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-045",
+      "description": "TestPlan 多角色分别解析为固定环境计划",
+      "test_layer": "service",
+      "given": {
+        "test_plan_id": "synthetic-test-plan-fullstack",
+        "environments": [
+          {
+            "component_key": "web",
+            "role": "app_under_test",
+            "environment_request": {
+              "mode": "profile",
+              "profile_id": "synthetic-profile-web"
+            }
+          },
+          {
+            "component_key": "runner",
+            "role": "test_runner",
+            "environment_request": {
+              "mode": "profile",
+              "profile_id": "synthetic-profile-playwright"
+            }
+          },
+          {
+            "component_key": "database",
+            "role": "dependency",
+            "environment_request": {
+              "mode": "profile",
+              "profile_id": "synthetic-profile-database"
+            }
+          }
+        ]
+      },
+      "when": {
+        "operation": "test.plan_environments"
+      },
+      "then": {
+        "component_plan_count": 3,
+        "component_plan_ids_distinct": true,
+        "profile_revisions_locked": true,
+        "runner_does_not_override_app_profile": true
+      },
+      "evidence_required": [
+        "per-component resolution records"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-046",
+      "description": "闭合 scope 的 path 缺 source_id 时请求无效",
+      "test_layer": "contract",
+      "given": {
+        "scope": {
+          "kind": "path",
+          "path": "tests"
+        }
+      },
+      "when": {
+        "operation": "request.validate"
+      },
+      "then": {
+        "validation_passed": false,
+        "runtime_operation_created": false
+      },
+      "evidence_required": [
+        "schema validation error"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-047",
+      "description": "旧 template_id 与 environment_request 同时出现时拒绝",
+      "test_layer": "contract",
+      "given": {
+        "template_id": "synthetic-legacy-template",
+        "environment_request": {
+          "mode": "auto"
+        }
+      },
+      "when": {
+        "operation": "session.open.validate"
+      },
+      "then": {
+        "validation_passed": false,
+        "silently_ignores_one_field": false,
+        "runtime_operation_created": false
+      },
+      "evidence_required": [
+        "oneOf validation error"
+      ],
+      "execution_status": "not_executed"
+    },
+    {
+      "case_id": "PE-048",
+      "description": "无 Git 项目不能使用 new_from_remote_ref 伪造来源",
+      "test_layer": "contract",
+      "given": {
+        "project_kind": "directory",
+        "git_inputs": [],
+        "durable_manifest_available": true
+      },
+      "when": {
+        "operation": "session.open",
+        "resume_mode": "new_from_remote_ref",
+        "remote_ref": "main"
+      },
+      "then": {
+        "request_accepted": false,
+        "fabricated_git_commit": false,
+        "saved_revision_mode_available": true
+      },
+      "evidence_required": [
+        "resume-mode validation",
+        "unchanged source manifests"
+      ],
+      "execution_status": "not_executed"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+"""Initialize or check an explicitly requested single-worker preview deployment."""
+import ipaddress
+import os
+from pathlib import Path
+import re
+import secrets
+import stat
+import sys
+from urllib.parse import urlsplit
+
+
+def check(condition):
+    if not condition:
+        raise SystemExit("Preview configuration rejected. Check dedicated directories, ownership and signing key.")
+
+
+def origin(name: str) -> str:
+    raw = os.environ[name]
+    url = urlsplit(raw)
+    host = url.hostname
+    check(host and url.scheme == "https" and url.username is None and url.password is None)
+    check(not (url.path or url.query or url.fragment) and not host.endswith("."))
+    check(url.port != 443 and (url.port is None or 0 < url.port < 65536))
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        check(all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part)
+                  for part in host.split(".")))
+    else:
+        host = f"[{ip}]" if ip.version == 6 else str(ip)
+    check(raw == "https://" + host + (f":{url.port}" if url.port else ""))
+    return host
+
+
+def check_entry(path, uid, gid, mode):
+    st = path.lstat()
+    check(st.st_uid == uid and st.st_gid == gid and st.st_mode == mode)
+
+
+def prepare(state, uid, gid, initialize):
+    console, preview = origin("RUNISLE_CONSOLE_ORIGIN"), origin("RUNISLE_PREVIEW_ORIGIN")
+    check(console != preview and not console.endswith("." + preview) and not preview.endswith("." + console))
+    root = state / "preview"
+    names = ("auth", "private", "public")
+    if initialize and not root.is_symlink() and not root.exists():
+        root.mkdir(0o700)
+        for name in names:
+            (root / name).mkdir(0o700)
+        path = root / "auth/delegation"
+        with path.open("xb") as f:
+            f.write(secrets.token_hex(32).encode() + b"\n")
+            f.flush()
+            os.fsync(f.fileno())
+            os.fchown(f.fileno(), uid, gid)
+        for name in names:
+            os.chown(root / name, uid, gid, follow_symlinks=False)
+    check_entry(root, os.geteuid(), os.getegid(), stat.S_IFDIR | 0o700)
+    for name in names:
+        check_entry(root / name, uid, gid, stat.S_IFDIR | 0o700)
+    path = root / "auth/delegation"
+    check_entry(path, uid, gid, stat.S_IFREG | 0o600)
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
+        st = os.fstat(f.fileno())
+        check(st.st_nlink == 1 and st.st_mode == stat.S_IFREG | 0o600 and st.st_uid == uid and st.st_gid == gid)
+        data = f.read(66)
+        check(re.fullmatch(rb"[0-9a-f]{64}\n?", data) and int(data.strip(), 16) != 0)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        prepare(Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4] in ("up", "restore"))
+    except (OSError, ValueError, KeyError):
+        raise SystemExit("Preview state or origins are invalid. Existing entries will not be replaced.") from None

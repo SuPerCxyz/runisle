@@ -1,0 +1,17 @@
+# A freshly provisioned state may initialize PostgreSQL exactly once. Existing
+# deployments never pass an empty or foreign PGDATA to the image entrypoint.
+services:
+  db:
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -n "$$RUNISLE_BOUND_CLUSTER" ]; then
+          test -s "$$PGDATA/PG_VERSION" && test -s "$$PGDATA/global/pg_control" || exit 71
+          actual=$$(LC_ALL=C pg_controldata "$$PGDATA" | awk '/Database system identifier:/ {print $$NF}')
+          test -n "$$actual" || exit 72
+          test "$$RUNISLE_BOUND_CLUSTER" = "legacy" || test "$$actual" = "$$RUNISLE_BOUND_CLUSTER" || exit 73
+        fi
+        exec docker-entrypoint.sh postgres
+    environment:
+      RUNISLE_BOUND_CLUSTER: "${RUNISLE_BOUND_CLUSTER:-}"

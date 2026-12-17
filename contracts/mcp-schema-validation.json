@@ -1,0 +1,2457 @@
+{
+  "kind": "specification_schema_validation_only",
+  "wire_contract_version": "3.0",
+  "catalog_tools": 132,
+  "previous_95_tools_preserved": true,
+  "legacy_tools_preserved": 49,
+  "new_tools": [
+    "image_catalog_list",
+    "image_catalog_get",
+    "image_catalog_register",
+    "image_catalog_set_status",
+    "image_build_start",
+    "image_build_get",
+    "runtime_provider_list",
+    "runtime_provider_get",
+    "environment_profile_create",
+    "environment_profile_get",
+    "environment_profile_list",
+    "environment_profile_update",
+    "environment_profile_archive",
+    "project_environment_bind",
+    "project_environment_unbind",
+    "project_environment_list",
+    "project_environment_history",
+    "environment_analyze",
+    "environment_resolve",
+    "environment_plan_get",
+    "project_identity_bind",
+    "test_target_create",
+    "test_target_get",
+    "test_target_list",
+    "test_target_update",
+    "test_target_archive",
+    "test_plan_create",
+    "test_plan_get",
+    "test_plan_list",
+    "test_plan_update",
+    "test_plan_archive",
+    "test_matrix_preview",
+    "test_run_start",
+    "test_run_get",
+    "test_run_list",
+    "test_run_cancel",
+    "test_artifact_list"
+  ],
+  "new_tool_count": 37,
+  "valid_schemas": 264,
+  "positive_input_cases": 38,
+  "negative_input_cases": 17,
+  "positive_output_cases": 6,
+  "negative_output_cases": 7,
+  "checks": [
+    {
+      "check": "schema:sandbox_create:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_create:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_create",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_get",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_list",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_start:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_start:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_start",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pause:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pause:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_pause",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_resume:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_resume:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_resume",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_stop:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_stop:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_stop",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_kill:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_kill:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_kill",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_reboot:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_reboot:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_reboot",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_destroy:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_destroy:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_destroy",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_extend_ttl:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_extend_ttl:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_extend_ttl",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_set_lifecycle_policy:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_set_lifecycle_policy:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_set_lifecycle_policy",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_set_lifecycle_policy",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_exec:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_exec:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_exec",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_exec",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_exec",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_exec_start:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_exec_start:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_exec_start",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_exec_start",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_exec_start",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_exec_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_exec_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_exec_get",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_exec_cancel:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_exec_cancel:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_exec_cancel",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_process_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_process_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_process_list",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_process_kill:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_process_kill:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_process_kill",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pty_open:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pty_open:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_pty_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_pty_open",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pty_write:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pty_write:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_pty_write",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pty_resize:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pty_resize:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_pty_resize",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pty_close:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_pty_close:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_pty_close",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_list_files:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_list_files:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_list_files",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_read_file:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_read_file:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_read_file",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_write_file:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_write_file:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_write_file",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_upload_file:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_upload_file:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_upload_file",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_download_file:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_download_file:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_download_file",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_mkdir:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_mkdir:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_mkdir",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_delete_file:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_delete_file:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_delete_file",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_watch_directory:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_watch_directory:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_watch_directory",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_snapshot_create:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_snapshot_create:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_snapshot_create",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_snapshot_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_snapshot_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_snapshot_list",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_snapshot_restore:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_snapshot_restore:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_snapshot_restore",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_fork:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_fork:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_fork",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_create:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_create:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:volume_create",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:volume_list",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_attach:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_attach:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:volume_attach",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_detach:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_detach:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:volume_detach",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_delete:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:volume_delete:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:volume_delete",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_network_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_network_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_network_get",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_network_policy_set:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_network_policy_set:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_network_policy_set",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_port_expose:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_port_expose:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_port_expose",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_port_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_port_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_port_list",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_port_revoke:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_port_revoke:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_port_revoke",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_metrics_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_metrics_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_metrics_get",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_logs_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_logs_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_logs_get",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_events_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_events_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_events_list",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_operation_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_operation_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_operation_get",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_health_check:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_health_check:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_health_check",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_hibernate:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_hibernate:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_hibernate",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_unhibernate:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:sandbox_unhibernate:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:sandbox_unhibernate",
+      "passed": true
+    },
+    {
+      "check": "schema:project_create:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_create:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_create",
+      "passed": true
+    },
+    {
+      "check": "schema:project_import:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_import:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_import",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_import",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_import",
+      "passed": true
+    },
+    {
+      "check": "schema:project_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_list",
+      "passed": true
+    },
+    {
+      "check": "schema:project_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_get",
+      "passed": true
+    },
+    {
+      "check": "schema:project_resolve:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_resolve:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_resolve",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_resolve",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_resolve",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_resolve",
+      "passed": true
+    },
+    {
+      "check": "schema:project_archive:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_archive:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_archive",
+      "passed": true
+    },
+    {
+      "check": "schema:project_delete:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_delete:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_delete",
+      "passed": true
+    },
+    {
+      "check": "schema:repository_probe:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:repository_probe:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:repository_probe",
+      "passed": true
+    },
+    {
+      "check": "schema:repository_sync_plan:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:repository_sync_plan:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:repository_sync_plan",
+      "passed": true
+    },
+    {
+      "check": "schema:repository_sync_apply:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:repository_sync_apply:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:repository_sync_apply",
+      "passed": true
+    },
+    {
+      "check": "schema:repository_push:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:repository_push:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:repository_push",
+      "passed": true
+    },
+    {
+      "check": "schema:session_open:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:session_open:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_open",
+      "passed": true
+    },
+    {
+      "check": "schema:session_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:session_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_get",
+      "passed": true
+    },
+    {
+      "check": "schema:session_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:session_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_list",
+      "passed": true
+    },
+    {
+      "check": "schema:session_bind_project:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:session_bind_project:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_bind_project",
+      "passed": true
+    },
+    {
+      "check": "schema:session_unbind_project:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:session_unbind_project:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:session_unbind_project",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_prepare:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_prepare:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_prepare",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_prepare",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_prepare",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_prepare",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_get",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_list",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_attach:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_attach:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_attach",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_detach:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_detach:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_detach",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_status:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_status:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_status",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_diff:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_diff:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_diff",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_checkpoint:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_checkpoint:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_checkpoint",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_restore:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_restore:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_restore",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_export:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_export:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_export",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_commit:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_commit:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_commit",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_merge_plan:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_merge_plan:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_merge_plan",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_merge_apply:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:workspace_merge_apply:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:workspace_merge_apply",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_task_create:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_task_create:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:agent_task_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:agent_task_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:agent_task_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:agent_task_create",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_task_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_task_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:agent_task_get",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_task_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_task_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:agent_task_list",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_task_cancel:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_task_cancel:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:agent_task_cancel",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_run_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:agent_run_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:agent_run_get",
+      "passed": true
+    },
+    {
+      "check": "schema:project_index_build:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_index_build:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_index_build",
+      "passed": true
+    },
+    {
+      "check": "schema:project_knowledge_search:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_knowledge_search:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_knowledge_search",
+      "passed": true
+    },
+    {
+      "check": "schema:project_knowledge_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_knowledge_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_knowledge_get",
+      "passed": true
+    },
+    {
+      "check": "schema:project_index_delete:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_index_delete:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_index_delete",
+      "passed": true
+    },
+    {
+      "check": "schema:operation_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:operation_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:operation_get",
+      "passed": true
+    },
+    {
+      "check": "schema:operation_cancel:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:operation_cancel:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:operation_cancel",
+      "passed": true
+    },
+    {
+      "check": "schema:debug_session_start:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:debug_session_start:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:debug_session_start",
+      "passed": true
+    },
+    {
+      "check": "closed_input:debug_session_start",
+      "passed": true
+    },
+    {
+      "check": "schema:debug_session_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:debug_session_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:debug_session_get",
+      "passed": true
+    },
+    {
+      "check": "schema:debug_session_action:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:debug_session_action:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:debug_session_action",
+      "passed": true
+    },
+    {
+      "check": "closed_input:debug_session_action",
+      "passed": true
+    },
+    {
+      "check": "schema:debug_session_stop:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:debug_session_stop:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:debug_session_stop",
+      "passed": true
+    },
+    {
+      "check": "schema:image_catalog_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:image_catalog_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:image_catalog_list",
+      "passed": true
+    },
+    {
+      "check": "schema:image_catalog_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:image_catalog_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:image_catalog_get",
+      "passed": true
+    },
+    {
+      "check": "schema:image_catalog_register:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:image_catalog_register:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:image_catalog_register",
+      "passed": true
+    },
+    {
+      "check": "closed_input:image_catalog_register",
+      "passed": true
+    },
+    {
+      "check": "closed_input:image_catalog_register",
+      "passed": true
+    },
+    {
+      "check": "schema:image_catalog_set_status:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:image_catalog_set_status:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:image_catalog_set_status",
+      "passed": true
+    },
+    {
+      "check": "schema:image_build_start:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:image_build_start:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:image_build_start",
+      "passed": true
+    },
+    {
+      "check": "schema:image_build_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:image_build_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:image_build_get",
+      "passed": true
+    },
+    {
+      "check": "schema:runtime_provider_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:runtime_provider_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:runtime_provider_list",
+      "passed": true
+    },
+    {
+      "check": "schema:runtime_provider_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:runtime_provider_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:runtime_provider_get",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_create:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_create:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_get",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_list",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_update:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_update:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_update",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_archive:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_profile_archive:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_profile_archive",
+      "passed": true
+    },
+    {
+      "check": "schema:project_environment_bind:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_environment_bind:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_environment_bind",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_environment_bind",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_environment_bind",
+      "passed": true
+    },
+    {
+      "check": "schema:project_environment_unbind:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_environment_unbind:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_environment_unbind",
+      "passed": true
+    },
+    {
+      "check": "schema:project_environment_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_environment_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_environment_list",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_environment_list",
+      "passed": true
+    },
+    {
+      "check": "schema:project_environment_history:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_environment_history:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_environment_history",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_environment_history",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_analyze:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_analyze:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_analyze",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_analyze",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_analyze",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_resolve:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_resolve:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_resolve",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_resolve",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_resolve",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_resolve",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_plan_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:environment_plan_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:environment_plan_get",
+      "passed": true
+    },
+    {
+      "check": "schema:project_identity_bind:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:project_identity_bind:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_identity_bind",
+      "passed": true
+    },
+    {
+      "check": "closed_input:project_identity_bind",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_create:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_create:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_target_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_target_create",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_target_get",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_target_list",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_update:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_update:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_target_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_target_update",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_archive:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_target_archive:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_target_archive",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_create:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_create:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_get",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_list",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_update:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_update:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_update",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_archive:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_plan_archive:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_plan_archive",
+      "passed": true
+    },
+    {
+      "check": "schema:test_matrix_preview:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_matrix_preview:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_matrix_preview",
+      "passed": true
+    },
+    {
+      "check": "schema:test_run_start:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_run_start:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_run_start",
+      "passed": true
+    },
+    {
+      "check": "schema:test_run_get:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_run_get:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_run_get",
+      "passed": true
+    },
+    {
+      "check": "schema:test_run_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_run_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_run_list",
+      "passed": true
+    },
+    {
+      "check": "schema:test_run_cancel:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_run_cancel:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_run_cancel",
+      "passed": true
+    },
+    {
+      "check": "schema:test_artifact_list:inputSchema",
+      "passed": true
+    },
+    {
+      "check": "schema:test_artifact_list:outputSchema",
+      "passed": true
+    },
+    {
+      "check": "closed_input:test_artifact_list",
+      "passed": true
+    },
+    {
+      "check": "positive:session:0:project_resolve",
+      "passed": true
+    },
+    {
+      "check": "positive:session:1:session_open",
+      "passed": true
+    },
+    {
+      "check": "positive:session:2:environment_plan_get",
+      "passed": true
+    },
+    {
+      "check": "positive:session:3:sandbox_exec",
+      "passed": true
+    },
+    {
+      "check": "positive:session:4:workspace_checkpoint",
+      "passed": true
+    },
+    {
+      "check": "positive:session:5:sandbox_destroy",
+      "passed": true
+    },
+    {
+      "check": "positive:session:6:session_open",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:0:runtime_provider_list",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:1:image_catalog_list",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:2:environment_profile_create",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:3:project_create",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:4:session_open",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:5:sandbox_write_file",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:6:sandbox_write_file",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:7:sandbox_exec",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:8:workspace_checkpoint",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:9:operation_get",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:10:project_identity_bind",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:11:project_import",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:12:operation_get",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:13:test_target_create",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:14:project_environment_bind",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:15:session_open",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:16:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:17:test_matrix_preview",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:18:test_run_start",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:19:test_run_get",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:20:test_artifact_list",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:21:project_environment_history",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:22:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:23:project_resolve",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:24:session_open",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:25:session_open",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:26:session_open",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:27:project_import",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:28:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:29:test_plan_create",
+      "passed": true
+    },
+    {
+      "check": "positive:environment_e2e:30:session_open",
+      "passed": true
+    },
+    {
+      "check": "negative:tenant_override",
+      "passed": true
+    },
+    {
+      "check": "negative:two_environment_selectors",
+      "passed": true
+    },
+    {
+      "check": "negative:locked_plan_and_profile",
+      "passed": true
+    },
+    {
+      "check": "negative:empty_baseline",
+      "passed": true
+    },
+    {
+      "check": "negative:resume_without_workspace",
+      "passed": true
+    },
+    {
+      "check": "negative:target_only_git_remote",
+      "passed": true
+    },
+    {
+      "check": "negative:path_without_source",
+      "passed": true
+    },
+    {
+      "check": "negative:self_asserted_verification",
+      "passed": true
+    },
+    {
+      "check": "negative:plaintext_target_secret",
+      "passed": true
+    },
+    {
+      "check": "negative:profile_update_without_cas",
+      "passed": true
+    },
+    {
+      "check": "negative:client_fabricates_success",
+      "passed": true
+    },
+    {
+      "check": "negative:unfixed_e2b_template_alias",
+      "passed": true
+    },
+    {
+      "check": "negative:image_register_fake_probe",
+      "passed": true
+    },
+    {
+      "check": "negative:test_run_without_preview_hash",
+      "passed": true
+    },
+    {
+      "check": "negative:safari_cannot_use_playwright_protocol",
+      "passed": true
+    },
+    {
+      "check": "negative:safari_is_not_chromium",
+      "passed": true
+    },
+    {
+      "check": "negative:arbitrary_browser_endpoint_denied",
+      "passed": true
+    },
+    {
+      "check": "required_unsupported_not_passed_positive",
+      "passed": true
+    },
+    {
+      "check": "required_unsupported_cannot_all_passed",
+      "passed": true
+    },
+    {
+      "check": "required_unverified_cannot_all_passed",
+      "passed": true
+    },
+    {
+      "check": "ready_requires_all_checks_positive",
+      "passed": true
+    },
+    {
+      "check": "ready_without_tool_verification_rejected",
+      "passed": true
+    },
+    {
+      "check": "ready_without_proof_rejected",
+      "passed": true
+    },
+    {
+      "check": "output:synthetic_ready_with_proof",
+      "passed": true
+    },
+    {
+      "check": "output:ready_missing_tool_verification",
+      "passed": true
+    },
+    {
+      "check": "output:ready_missing_proof",
+      "passed": true
+    },
+    {
+      "check": "output:blocked_required_cell_not_passed",
+      "passed": true
+    },
+    {
+      "check": "output:unsupported_required_cannot_all_passed",
+      "passed": true
+    },
+    {
+      "check": "output:unverified_required_cannot_all_passed",
+      "passed": true
+    },
+    {
+      "check": "output:synthetic_observed_remote_safari_shape_only",
+      "passed": true
+    },
+    {
+      "check": "output:passed_browser_attempt_requires_observation",
+      "passed": true
+    },
+    {
+      "check": "output:safari_cannot_be_observed_on_linux",
+      "passed": true
+    },
+    {
+      "check": "output:passed_job_requires_attempt",
+      "passed": true
+    },
+    {
+      "check": "output:sandbox_deadline_and_raw_provider_state",
+      "passed": true
+    },
+    {
+      "check": "output:blocked_matrix_has_no_fake_executable_plan",
+      "passed": true
+    },
+    {
+      "check": "output:suite_registration_result_from_operation",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "contract_sha256": "bfa5ad2c970aa53d7a0eb082a8dc711b2130bd08d5d76c512a298b8ef536ac52",
+  "limitations": [
+    "This validates contract shapes and synthetic fixtures only. It does not prove provider capability, ACL, source identity, version/hash equality, complete matrix coverage, actual isolation, artifact truth or durability.",
+    "Cross-field equality, uniqueness of component keys, DAG validity, target authorization, current revision policy, preview expiry and all_passed arithmetic require server-side and live integration tests."
+  ],
+  "product_implemented": false,
+  "live_mcp_server": "not_implemented_in_specification_package",
+  "real_firecracker_tests": "not_run",
+  "real_e2b_runtime_tests": "not_run",
+  "real_e2e_tests": "not_run"
+}

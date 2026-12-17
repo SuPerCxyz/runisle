@@ -1,0 +1,107 @@
+{
+  "kind": "synthetic_contract_examples_not_execution_log",
+  "description": "示例ID、hash和版本是合成数据；必须用前序真实返回值替换。没有启动Sandbox或验证真实MCP。",
+  "steps": [
+    {
+      "tool": "project_resolve",
+      "arguments": {
+        "hints": {
+          "repository_url": "https://github.com/example/nocturne.git",
+          "project_kind": "git"
+        }
+      }
+    },
+    {
+      "tool": "session_open",
+      "arguments": {
+        "client_namespace": "registered-cli",
+        "external_session_ref": "conversation-01",
+        "explicit_project_id": "prj-nocturne",
+        "project_kind": "git",
+        "hints": {
+          "repository_url": "git@github.com:example/nocturne.git"
+        },
+        "resume_mode": "new_from_saved_revision",
+        "baseline": {
+          "project_revision_manifest_id": "prjmanifest-001"
+        },
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "develop",
+          "role": "workspace"
+        },
+        "environment_request": {
+          "mode": "auto"
+        },
+        "idempotency_key": "open-conversation-01"
+      }
+    },
+    {
+      "tool": "environment_plan_get",
+      "arguments": {
+        "plan_id": "plan-dev-001"
+      }
+    },
+    {
+      "tool": "sandbox_exec",
+      "arguments": {
+        "sandbox_id": "sb-001",
+        "executable": "go",
+        "args": [
+          "test",
+          "./..."
+        ],
+        "working_dir": "/workspace/nocturne",
+        "timeout_seconds": 120,
+        "idempotency_key": "go-test-01"
+      }
+    },
+    {
+      "tool": "workspace_checkpoint",
+      "arguments": {
+        "workspace_id": "ws-001",
+        "include_untracked": true,
+        "target_durability": "replicated",
+        "expected_version": 3,
+        "idempotency_key": "checkpoint-01"
+      }
+    },
+    {
+      "tool": "sandbox_destroy",
+      "arguments": {
+        "sandbox_id": "sb-001",
+        "save_workspace": true,
+        "idempotency_key": "destroy-01"
+      }
+    },
+    {
+      "tool": "session_open",
+      "arguments": {
+        "client_namespace": "registered-cli",
+        "external_session_ref": "conversation-02",
+        "explicit_project_id": "prj-nocturne",
+        "project_kind": "git",
+        "resume_mode": "continue_workspace",
+        "workspace_id": "ws-001",
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "develop",
+          "role": "workspace"
+        },
+        "environment_request": {
+          "mode": "auto"
+        },
+        "idempotency_key": "open-conversation-02"
+      }
+    }
+  ],
+  "runtime_assertions": [
+    "session_open相同项目但新业务会话按context选择Profile，不以最近Sandbox镜像覆盖其他任务。",
+    "未修改代码可复用保存版本；只传增量。恢复保留dirty/durability正交状态。",
+    "Ready必须由镜像、工具、Guest Agent和工作区证据支撑。"
+  ]
+}

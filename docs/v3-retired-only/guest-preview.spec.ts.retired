@@ -1,0 +1,142 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+
+test("authorize and revoke a Native Guest HTTP preview on a separate host", async ({ page, request }) => {
+  const template = process.env.RUNISLE_UI_TEST_NATIVE_PREVIEW_TEMPLATE;
+  test.skip(!template, "Requires an isolated Native Guest with the workspace agent and BusyBox.");
+  test.setTimeout(100_000);
+  const credential = async (name: string) => {
+    const file = process.env[name];
+    if (!file) throw new Error("A private acceptance credential file is required.");
+    return (JSON.parse(await readFile(file, "utf8")) as { token: string }).token;
+  };
+  const token = await credential("RUNISLE_UI_TEST_ADMIN_FILE");
+  const outsider = await credential("RUNISLE_UI_TEST_OUTSIDER_FILE");
+  const plain = { Authorization: `Bearer ${token}` };
+  const mutation = () => ({ ...plain, "Idempotency-Key": randomUUID() });
+  const root = "/api/v1";
+  const post = async (path: string, data: object, status: number, headers: Record<string,string> = mutation()) => {
+    const receipt = await request.post(root + path, { data, headers });
+    expect(receipt.status(), receipt.ok() ? undefined : await receipt.text()).toBe(status);
+    return receipt.json();
+  };
+  const get = async (path: string) => {
+    const receipt = await request.get(root + path, { headers: plain });
+    expect(receipt.status(), receipt.ok() ? undefined : await receipt.text()).toBe(200);
+    return receipt.json();
+  };
+  const wait = async (id: string) => {
+    await expect.poll(async () => {
+      const op = await get("/operations/" + id);
+      if (op.state === "failed") throw new Error(op.error_code + " " + op.error_message);
+      return [op.state, op.error_code];
+    }, { timeout: 34_000 }).toEqual(["succeeded", null]);
+  };
+  const project = await post("/projects", { name: "Guest preview acceptance " + randomUUID() }, 201);
+  const created = await post("/sandboxes", { project_id: project.project_id, template_id: template }, 202);
+  const id = created.resource_id;
+  const box = "/sandboxes/" + id;
+  let active = "";
+  try {
+    await wait(created.operation_id);
+    const mcp = async (method: string, params: { name?: string; arguments?: object }) => {
+      const endpoint = process.env.RUNISLE_UI_API_ORIGIN;
+      if (!endpoint) throw new Error("MCP requires the configured API origin.");
+      const version = "2026-07-28";
+      const headers: Record<string, string> = { ...plain, Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": version, "Mcp-Method": method };
+      if (params.name) headers["Mcp-Name"] = params.name;
+      const reply = await request.post(endpoint + "/mcp", {
+        headers,
+        data: { jsonrpc: "2.0", id: randomUUID(), method, params: { ...params, _meta: {
+          "io.modelcontextprotocol/protocolVersion": version,
+          "io.modelcontextprotocol/clientInfo": { name: "runisle-preview-acceptance", version: "1.0.0" },
+          "io.modelcontextprotocol/clientCapabilities": {},
+        } } },
+      });
+      expect(reply.status(), reply.ok() ? undefined : await reply.text()).toBe(200);
+      const text = await reply.text();
+      if (reply.headers()["content-type"].includes("text/event-stream")) {
+        const packet = text.split("\n").find((line) => line.startsWith("data: "));
+        expect(packet).toBeTruthy();
+        return JSON.parse(packet!.slice(6)).result;
+      }
+      return JSON.parse(text).result;
+    };
+    const tool = async (name: string, args: object = {}, status = "ok") => {
+      const result = (await mcp("tools/call", { name, arguments: { sandbox_id: id, ...args } })).structuredContent;
+      expect([result.status, result.error?.code]).toEqual([status, undefined]);
+      return result.data;
+    };
+    const tools = (await mcp("tools/list", {})).tools.map((t: { name: string }) => t.name);
+    expect(tools).toEqual(expect.arrayContaining(["sandbox_network_get", "sandbox_network_policy_set",
+      "sandbox_port_list", "sandbox_port_expose", "sandbox_port_revoke"]));
+    expect((await tool("sandbox_network_get")).mode).toBe("disabled");
+    expect((await request.get(root + box + "/network", { headers: { Authorization: "Bearer " + outsider } })).status()).toBe(404);
+    const upload = await request.put(root + box + "/files", { headers: mutation(), data: {
+      path: "index.html", content: "<!doctype html><title>Isolated</title><p>Native private response</p><script>document.title='unsafe'</script>",
+      encoding: "utf8", expected_sha256: null,
+    } });
+    expect(upload.status()).toBe(200);
+    const command = await post(box + "/exec", { executable: "/bin/busybox",
+      args: ["httpd", "-f", "-p", "8000", "-h", "/workspace"], working_dir: "/workspace", timeout_seconds: 60 }, 202);
+    active = command.resource_id;
+    await expect.poll(async () => (await tool("sandbox_process_list")).items[0]?.execution_id).toBe(active);
+    await page.goto("/network-policies?sandbox_id=" + id);
+    await page.getByLabel("API Key").fill(token);
+    await page.getByRole("button", { name: "登录", exact: true }).click();
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    const apply = async (name: string, title = name) => {
+      await button(name).click();
+      const dialog = page.getByRole("dialog", { name: title });
+      await dialog.getByRole("button", { name: title, exact: true }).click();
+      await expect(dialog).not.toBeVisible({ timeout: 10000 });
+    };
+    await apply("启用私有预览");
+    expect((await tool("sandbox_network_get")).mode).toBe("restricted");
+    await apply("添加端口", "创建私有预览");
+    const mapping = (await tool("sandbox_port_list")).items[0];
+    expect(mapping.guest_port).toBe(8000);
+    const uri = new URL(mapping.preview_uri);
+    expect(uri.hostname).not.toBe(new URL(page.url()).hostname);
+    expect(uri.pathname).toBe("/preview/" + mapping.mapping_id);
+    expect(uri.search).toBe("");
+    expect((await request.get(uri.href)).status()).toBe(403);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const opened = page.context().waitForEvent("page", { timeout: 10000 });
+    await button("打开预览").click();
+    const preview = await opened;
+    await expect(preview.getByText("Native private response")).toBeVisible();
+    await expect(preview).toHaveTitle("Isolated");
+    expect(preview.url()).toBe(uri.href);
+    await preview.close();
+    await apply("撤销预览");
+    await expect(page.getByText("当前没有有效预览。")).toBeVisible();
+    expect((await tool("sandbox_port_list")).items).toEqual([]);
+    const expose = { guest_port: 8000, protocol: "http", access: "private", ttl_seconds: 30, idempotency_key: randomUUID() };
+    const grant = await tool("sandbox_port_expose", expose);
+    expect((await tool("sandbox_port_expose", expose)).mapping_id).toBe(grant.mapping_id);
+    expect((await tool("sandbox_port_revoke", { mapping_id: grant.mapping_id, idempotency_key: randomUUID() })).state).toBe("succeeded");
+    await tool("sandbox_port_expose", { ...expose, idempotency_key: randomUUID() });
+    const cancelled = await post("/executions/" + active + "/cancel", {}, 200);
+    await expect.poll(async () => (await get("/operations/" + cancelled.operation_id)).state, { timeout: 20000 }).toBe("cancelled");
+    active = "";
+    expect((await tool("sandbox_port_list")).items).toEqual([]);
+    expect((await tool("sandbox_network_policy_set", { network_policy_id: "isolated", idempotency_key: randomUUID() })).state).toBe("succeeded");
+    expect((await tool("sandbox_network_get")).mode).toBe("disabled");
+  } finally {
+    if (active) {
+      const result = await request.post(root + "/executions/" + active + "/cancel", { data: {}, headers: mutation() });
+      if (result.ok()) {
+        const operation = (await result.json()).operation_id;
+        await expect.poll(async () => (await get("/operations/" + operation)).state, { timeout: 20000 })
+          .toMatch(/^(succeeded|failed|cancelled)$/);
+      }
+    }
+    const released = await request.delete(root + box, { headers: mutation() });
+    expect(released.status()).toBe(202);
+    await wait((await released.json()).operation_id);
+  }
+});

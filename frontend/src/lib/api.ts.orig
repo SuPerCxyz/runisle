@@ -1,0 +1,282 @@
+export type Actor = {
+  tenant_id: string;
+  user_id: string;
+  role: "admin" | "member" | "viewer";
+};
+
+export type Tenant = { tenant_id: string; name: string; project_limit: number };
+export type Page<T> = { items: T[]; next_cursor: string | null };
+export type Project = {
+  project_id: string;
+  name: string;
+  project_kind: string;
+  state: "active" | "archived" | "deleting" | "deleted";
+  version: number;
+  project_revision_manifest_id: string | null;
+  identities: {
+    identity_id: string;
+    kind: string;
+    issuer: string;
+    credential_free_fingerprint: string;
+    verification: { state: string; verified_at: string | null; proof_ref: string };
+  }[];
+};
+
+export type Workspace = {
+  workspace_id: string;
+  name: string;
+  project_id: string;
+  base_revision: string;
+  version: number;
+  dirty_state: string;
+  save_state: string;
+  durability: string;
+  durability_scope: string | null;
+  current_generation: number;
+  checkpoint_generation: number | null;
+  last_checkpoint_id: string | null;
+  writer_lease_owner: string | null;
+  writer_lease_expires_at: string | null;
+  fencing_epoch: number;
+  updated_at: string;
+};
+
+export type ProjectRevision = {
+  project_revision_manifest_id: string;
+  manifest_digest: string;
+  created_at: string;
+  items: { project_source_id?: string; project_repository_id?: string; source_type: string; source_revision_id: string; mount_path: string }[];
+};
+
+export type Checkpoint = {
+  checkpoint_id: string;
+  checkpoint_generation: number;
+  durability: string;
+  durability_scope: string;
+  created_at: string;
+};
+
+export type ManifestFile = {
+  path: string;
+  mode: number;
+  size: number;
+  sha256?: string;
+  link_target?: string;
+};
+
+export type WorkspaceDiff = {
+  base_revision: string;
+  generation: number;
+  changed_files: ManifestFile[];
+  deleted_files: string[];
+  truncated: boolean;
+};
+
+export type Operation = {
+  operation_id: string;
+  state: "pending" | "running" | "cancel_requested" | "succeeded" | "failed" | "cancelled";
+  progress_percent?: number;
+  resource_id?: string;
+  created_at?: string;
+  completed_at?: string | null;
+  error_code?: string | null;
+  error_message?: string | null;
+  result_checkpoint?: Checkpoint;
+  result_source_import?: {
+    project_id: string;
+    source_id: string;
+    source_revision_id: string;
+    project_revision_manifest_id: string;
+    test_suite_id: string | null;
+    test_suite_revision_id: string | null;
+  };
+  version: number;
+};
+
+export type AppEvent = {
+  sequence: number;
+  kind: string;
+  state: string;
+  project_id?: string;
+  operation_id?: string;
+  resource_id: string;
+  created_at: string;
+};
+
+export type Events = { items: AppEvent[]; next_cursor: number };
+
+export type RuntimeProvider = {
+  runtime_instance_id: string;
+  provider_kind: string;
+  runtime_source_revision: string;
+  template_revision_id: string;
+  configured_runtime_version: string;
+  capabilities: Record<string, string>;
+};
+
+export type Sandbox = {
+  sandbox_id: string;
+  project_id: string;
+  workspace_ids: string[];
+  runtime_instance_id: string;
+  provider_kind: string;
+  provider_state: string | null;
+  template_revision_id: string;
+  state: string;
+  guest_agent_ready: boolean;
+  hard_expires_at: string;
+  vcpu?: number;
+  memory_mb?: number;
+  version: number;
+  created_at: string;
+};
+
+export type Readiness = {
+  guest_agent_ready: boolean;
+  pty_supported?: boolean;
+  build_verified: boolean;
+  workspace_ready: boolean;
+  tools_ready: boolean;
+  envd_version: string | null;
+  observed_at: string | null;
+  desired_state: string;
+  provider_end_at: string | null;
+  provider_termination_accepted_at: string | null;
+  incarnation_id: string;
+  delete_at?: string | null;
+  warning_before_seconds?: number;
+  warning_deadline_at?: string | null;
+  warned_at?: string | null;
+  hard_expiry?: {
+    reason?: "hard_expires_at" | "delete_at";
+    operation_id: string;
+    state: string;
+    last_checkpoint_id?: string;
+    last_checkpoint_generation?: number;
+    last_checkpoint_at?: string;
+    uncheckpointed_changes_possible: boolean;
+    native_recovery?: { asset_id: string; size_bytes: number };
+  };
+};
+
+export type Execution = {
+  execution_id: string;
+  operation_id: string;
+  state: string;
+  exit_code: number | null;
+  stdout: string;
+  stderr: string;
+  output_truncated: boolean;
+};
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly requestID = "",
+    readonly retryable = false,
+  ) {
+    super(message);
+  }
+}
+
+export function resource(collection: string, id: string) {
+  return "/" + collection + "/" + encodeURIComponent(id);
+}
+
+export function queryPath(path: string, filters: Record<string, string | number | undefined>) {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) {
+    if (value !== "" && value !== undefined) params.set(name, String(value));
+  }
+  const query = params.toString();
+  return query ? path + "?" + query : path;
+}
+
+export function watchOperation(operation: Operation | undefined) {
+  return operation?.state === "pending" || operation?.state === "running" || operation?.state === "cancel_requested";
+}
+
+export function newIdempotencyKey() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export class ApiClient {
+  private writes = new Map<string, string>();
+
+  constructor(private token: string, private onUnauthorized?: () => void) {}
+
+  read<T>(path: string, signal?: AbortSignal) {
+    return this.request<T>(path, "GET", new Headers(), undefined, signal);
+  }
+
+  async readHTML(path: string, signal: AbortSignal) {
+    const response = await this.fetchResponse(path, "GET", new Headers({ Accept: "text/html" }), undefined, signal);
+    const report = await response.blob();
+    if (report.type.split(";")[0] !== "text/html" || report.size > 64 * 1024) {
+      throw new ApiError(422, "ARTIFACT_UNVERIFIED", "Unexpected report format.");
+    }
+    return report.text();
+  }
+
+  async download(path: string, filename: string, input?: object) {
+    const response = await this.fetchResponse(path, input ? "POST" : "GET", new Headers(), input ? JSON.stringify(input) : undefined);
+    const objectURL = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = objectURL;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(objectURL), 1000);
+  }
+
+  async write<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, input?: object, version?: number) {
+    const body = input === undefined ? undefined : JSON.stringify(input);
+    const fingerprint = JSON.stringify([method, path, version, body]);
+    const key = this.writes.get(fingerprint) ?? newIdempotencyKey();
+    this.writes.set(fingerprint, key);
+    const headers = new Headers({ "Idempotency-Key": key });
+    if (version !== undefined) headers.set("If-Match", JSON.stringify(String(version)));
+    try {
+      const result = await this.request<T>(path, method, headers, body);
+      this.writes.delete(fingerprint);
+      return result;
+    } catch (error) {
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500 && !error.retryable) {
+        this.writes.delete(fingerprint);
+      }
+      throw error;
+    }
+  }
+
+  writeWithKey<T>(method: "POST" | "DELETE", path: string, key: string, input: object | undefined, signal: AbortSignal) {
+    const headers = new Headers({ "Idempotency-Key": key });
+    return this.request<T>(path, method, headers, input === undefined ? undefined : JSON.stringify(input), signal);
+  }
+
+  private async request<T>(path: string, method: string, headers: Headers, body?: string, signal?: AbortSignal) {
+    const response = await this.fetchResponse(path, method, headers, body, signal);
+    return await response.json() as T;
+  }
+
+  private async fetchResponse(path: string, method: string, headers: Headers, body?: string, signal?: AbortSignal) {
+    headers.set("Authorization", "Bearer " + this.token);
+    if (body !== undefined) headers.set("Content-Type", "application/json");
+    const response = await fetch("/api/v1" + path, { method, headers, body, signal, cache: "no-store", redirect: "error" });
+    if (!response.ok) {
+      const details = await response.json().catch(() => null) as {
+        code?: string;
+        message?: string;
+        request_id?: string;
+        retryable?: boolean;
+        resolution?: { reason?: string };
+      } | null;
+      if (response.status === 401) this.onUnauthorized?.();
+      throw new ApiError(
+        response.status, details?.code ?? details?.resolution?.reason ?? "HTTP_ERROR", details?.message ?? response.statusText,
+        details?.request_id ?? response.headers.get("X-Request-ID") ?? "", details?.retryable ?? false,
+      );
+    }
+    return response;
+  }
+}

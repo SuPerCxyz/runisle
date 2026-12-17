@@ -1,0 +1,84 @@
+x-logging: &bounded-logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-control-plane: &control-plane
+  image: "${RUNISLE_PROJECT_NAME:?}:local"
+  build:
+    context: .
+    args:
+      RUNISLE_GO_IMAGE: "${RUNISLE_GO_IMAGE:?}"
+      RUNISLE_NODE_IMAGE: "${RUNISLE_NODE_IMAGE:?}"
+      RUNISLE_BASE_IMAGE: "${RUNISLE_BASE_IMAGE:?}"
+      RUNISLE_PNPM_VERSION: "${RUNISLE_PNPM_VERSION:?}"
+  environment:
+    RUNISLE_DATABASE_URL_FILE: /run/secrets/database_url
+    RUNISLE_CHECKPOINT_INTERVAL_SECONDS: "${RUNISLE_CHECKPOINT_INTERVAL_SECONDS:-300}"
+    RUNISLE_OBJECT_DIR: /var/lib/runisle/objects
+    RUNISLE_LISTEN: 0.0.0.0:8080
+    RUNISLE_WEB_ROOT: /usr/share/runisle/console
+    RUNISLE_EXTERNAL_WORKER: "1"
+    RUNISLE_MCP_ALLOWED_ORIGINS: "${RUNISLE_MCP_ALLOWED_ORIGINS:-}"
+    RUNISLE_REPOSITORY_PROBE_ORIGINS: "${RUNISLE_REPOSITORY_PROBE_ORIGINS:-}"
+  user: "${RUNISLE_SERVICE_UID:?}:${RUNISLE_SERVICE_GID:?}"
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 15s
+  restart: unless-stopped
+  logging: *bounded-logs
+  secrets: [database_url]
+  depends_on:
+    db:
+      condition: service_healthy
+  volumes:
+    - type: bind
+      source: "${RUNISLE_STATE_DIR:?}/objects"
+      target: /var/lib/runisle/objects
+      bind:
+        create_host_path: false
+
+services:
+  db:
+    image: "${RUNISLE_POSTGRES_IMAGE:?}"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    logging: *bounded-logs
+
+  api:
+    <<: *control-plane
+    command: [serve]
+    ports:
+      - "127.0.0.1:${RUNISLE_HOST_PORT:?}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    <<: *control-plane
+    command: [worker]
+
+secrets:
+  database_url:
+    file: "${RUNISLE_STATE_DIR:?}/secrets/database-url"
+  postgres_password:
+    file: "${RUNISLE_STATE_DIR:?}/secrets/postgres-password"
+
+volumes:
+  database:

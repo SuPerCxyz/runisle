@@ -1,0 +1,780 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.runisle.invalid/v1alpha1/image-recipe.schema.json",
+  "title": "RunIsle ImageRecipe v1alpha1",
+  "description": "V4 设计契约；此配置描述要实现的镜像工厂输入，不代表现有产品已经支持这些字段。Schema 校验后仍必须进行权限、模板真实性、路径与运行时能力校验。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "runisle.io/v1alpha1"
+    },
+    "kind": {
+      "const": "ImageRecipe"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseTemplateRef": {
+          "$ref": "#/$defs/templateRef"
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "vcpu": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "memoryMiB": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 262144
+            },
+            "rootDiskGiB": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 4096
+            }
+          },
+          "required": [
+            "vcpu",
+            "memoryMiB",
+            "rootDiskGiB"
+          ],
+          "description": "还需满足平台配额和基础模板最小资源；仅控制临时构建 VM，不改变模板架构/运行时。"
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+              },
+              "packageManager": {
+                "type": "string",
+                "enum": [
+                  "apt",
+                  "dnf",
+                  "yum"
+                ]
+              },
+              "url": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "format": "uri",
+                "pattern": "^https://"
+              },
+              "signingKeyArtifactRef": {
+                "$ref": "#/$defs/artifactRef"
+              },
+              "suite": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "maxItems": 32,
+                "minItems": 0
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true
+              }
+            },
+            "required": [
+              "name",
+              "packageManager",
+              "url",
+              "signingKeyArtifactRef"
+            ]
+          },
+          "maxItems": 32,
+          "minItems": 0
+        },
+        "packages": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "install": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "^[^\\s\\x00]+$"
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "maxItems": 500,
+              "minItems": 0
+            },
+            "remove": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "^[^\\s\\x00]+$"
+              },
+              "maxItems": 100,
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "description": "包管理器由模板识别。未指定包版本时构建时解析并记录准确版本；只声称可追溯，不保证跨时间字节一致。"
+        },
+        "environment": {
+          "$ref": "#/$defs/envMap"
+        },
+        "directories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096,
+                "pattern": "^/[^\\u0000\\r\\n]*$",
+                "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+              },
+              "mode": {
+                "type": "string",
+                "minLength": 4,
+                "maxLength": 4,
+                "pattern": "^0[0-7]{3}$"
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+              },
+              "group": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+              }
+            },
+            "required": [
+              "path",
+              "mode",
+              "owner",
+              "group"
+            ]
+          },
+          "maxItems": 200,
+          "minItems": 0
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "pattern": "^/[^\\u0000\\r\\n]*$",
+                    "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 4,
+                    "pattern": "^0[0-7]{3}$"
+                  },
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  },
+                  "group": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1048576
+                  }
+                },
+                "required": [
+                  "path",
+                  "mode",
+                  "owner",
+                  "group",
+                  "content"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "pattern": "^/[^\\u0000\\r\\n]*$",
+                    "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 4,
+                    "pattern": "^0[0-7]{3}$"
+                  },
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  },
+                  "group": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  },
+                  "sourceArtifactRef": {
+                    "$ref": "#/$defs/artifactRef"
+                  }
+                },
+                "required": [
+                  "path",
+                  "mode",
+                  "owner",
+                  "group",
+                  "sourceArtifactRef"
+                ]
+              }
+            ]
+          },
+          "maxItems": 200,
+          "minItems": 0
+        },
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+              },
+              "uid": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "primaryGroup": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+              },
+              "supplementaryGroups": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32,
+                  "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                },
+                "maxItems": 32,
+                "minItems": 0,
+                "uniqueItems": true
+              },
+              "home": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096,
+                "pattern": "^/[^\\u0000\\r\\n]*$",
+                "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+              },
+              "shell": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096,
+                "pattern": "^/[^\\u0000\\r\\n]*$",
+                "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+              }
+            },
+            "required": [
+              "name",
+              "primaryGroup",
+              "home",
+              "shell"
+            ]
+          },
+          "maxItems": 32,
+          "minItems": 0
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+              },
+              "gid": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
+          "maxItems": 32,
+          "minItems": 0
+        },
+        "services": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enable": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_.@:-]+\\.(service|timer|socket|target)$"
+              },
+              "maxItems": 100,
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "disable": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_.@:-]+\\.(service|timer|socket|target)$"
+              },
+              "maxItems": 100,
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "description": "只能操作 Guest 中允许的服务；平台 Guest Agent 及必需启动链不得被禁用。不自动配置 sshd。"
+        },
+        "sysctl": {
+          "type": "object",
+          "maxProperties": 100,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+$"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            ]
+          },
+          "description": "Guest 内核参数。必须通过模板/runtime 能力与平台规则校验；不是宿主机 sysctl。"
+        },
+        "build": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 86400
+            },
+            "networkPolicyRef": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$"
+            },
+            "credentialProfiles": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/profileRef"
+              },
+              "maxItems": 16,
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63,
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "workingDirectory": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "pattern": "^/[^\\u0000\\r\\n]*$",
+                    "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+                  },
+                  "timeoutSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7200
+                  },
+                  "run": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "executable": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4096,
+                            "pattern": "^/[^\\u0000\\r\\n]*$",
+                            "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+                          },
+                          "args": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 0,
+                              "maxLength": 8192
+                            },
+                            "maxItems": 256,
+                            "minItems": 0
+                          },
+                          "environment": {
+                            "$ref": "#/$defs/envMap"
+                          }
+                        },
+                        "required": [
+                          "executable",
+                          "args"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "shell": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 65536
+                          },
+                          "interpreter": {
+                            "type": "string",
+                            "enum": [
+                              "/bin/sh",
+                              "/bin/bash"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "shell",
+                          "interpreter"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "run",
+                  "timeoutSeconds"
+                ]
+              },
+              "maxItems": 100,
+              "minItems": 0
+            }
+          },
+          "required": [
+            "timeoutSeconds",
+            "steps"
+          ]
+        },
+        "validation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63,
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "executable": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "pattern": "^/[^\\u0000\\r\\n]*$",
+                    "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+                  },
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 8192
+                    },
+                    "maxItems": 256,
+                    "minItems": 0
+                  },
+                  "timeoutSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600
+                  },
+                  "expectedExitCode": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255,
+                    "default": 0
+                  }
+                },
+                "required": [
+                  "name",
+                  "executable",
+                  "args",
+                  "timeoutSeconds"
+                ]
+              },
+              "maxItems": 100,
+              "minItems": 0
+            }
+          },
+          "description": "附加用户验证；平台 boot/Guest Agent/exec/file/disk 等强制验证不可关闭。"
+        },
+        "cleanup": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "packageCaches": {
+              "type": "boolean",
+              "default": true
+            },
+            "buildTemporaryFiles": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "description": "不能关闭平台强制清理、身份重置、构建凭据移除及产物检查。"
+        },
+        "declaredCapabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "maxItems": 100,
+          "minItems": 0,
+          "uniqueItems": true,
+          "description": "用户声明，仅用于候选检索；verified 能力必须由平台探测生成。"
+        }
+      },
+      "required": [
+        "baseTemplateRef",
+        "resources",
+        "build"
+      ]
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "$defs": {
+    "artifactRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$"
+        },
+        "digest": {
+          "type": "string",
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "digest"
+      ]
+    },
+    "templateRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "digest": {
+          "type": "string",
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "digest"
+      ],
+      "description": "只能引用 Admin 已发布、已验证、对当前主体可见的平台 BaseTemplateRevision；digest 为该不可变模板 manifest 的 digest，manifest 固定系统盘、内核与启动元数据等实际产物，必须与所选 id/revision 相符。"
+    },
+    "profileRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id",
+        "revision"
+      ],
+      "description": "引用一个有权用于本次构建的 EnvironmentInjectionProfile 的不可变修订。build.credentialProfiles 是构建阶段注入配置引用的字段名，不表示存在另一个 CredentialProfile 对象。"
+    },
+    "envMap": {
+      "type": "object",
+      "maxProperties": 100,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 0,
+        "maxLength": 8192
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2048
+        },
+        "requestedVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+        },
+        "labels": {
+          "type": "object",
+          "maxProperties": 50,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 256
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  }
+}

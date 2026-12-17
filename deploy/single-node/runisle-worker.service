@@ -1,0 +1,22 @@
+[Unit]
+Description=RunIsle background operations worker
+After=runisle-postgres.service runisle-native-host.service
+Requires=runisle-postgres.service runisle-native-host.service
+
+[Service]
+Type=exec
+User=riapi
+Group=riapi
+WorkingDirectory=/var/lib/runisle
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+EnvironmentFile=/etc/runisle/worker.env
+ExecStartPre=/usr/local/sbin/runisle-identity
+ExecStart=/usr/local/bin/runisle worker
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=35s
+
+[Install]
+WantedBy=multi-user.target

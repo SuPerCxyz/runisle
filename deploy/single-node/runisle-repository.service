@@ -1,0 +1,41 @@
+[Unit]
+Description=RunIsle repository broker
+After=local-fs.target runisle-native-host.service
+Requires=runisle-native-host.service
+Before=runisle-api.service runisle-worker.service
+
+[Service]
+Type=exec
+User=rirepo
+Group=riapi
+RuntimeDirectory=runisle-repository
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=no
+UMask=0077
+WorkingDirectory=/run/runisle-repository
+Environment=TMPDIR=/run/runisle-repository/tmp
+Environment=RUNISLE_REPOSITORY_MASTER_KEY_FILE=/var/lib/runisle-repository/master
+Environment=RUNISLE_REPOSITORY_BROKER_SOCKET=/run/runisle-repository/broker.sock
+ExecStartPre=/usr/bin/mkdir -p -m0700 /run/runisle-repository/tmp
+ExecStart=/usr/local/bin/runisle repository-broker
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+InaccessiblePaths=/var/lib/runisle /var/lib/runisle-native /opt/runisle-postgres /etc/runisle /run/runisle-native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+LockPersonality=yes
+TasksMax=64
+MemoryMax=384M
+StandardOutput=null
+StandardError=null

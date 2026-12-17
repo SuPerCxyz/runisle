@@ -1,0 +1,14 @@
+# Dependencies and build output
+/frontend/node_modules/
+/frontend/dist/
+/frontend/playwright-report/
+/frontend/test-results/
+/frontend/*.tsbuildinfo
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Local runtime/temp files
+*.log
+.DS_Store

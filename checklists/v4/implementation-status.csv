@@ -1,0 +1,45 @@
+﻿id,requirement,implementation_status,verification_status,code_paths,evidence,notes
+V4-E2E-01,后端/前端构建、静态检查、迁移、Schema/契约、RBAC正反向测试通过。,in_progress,partial,"internal/httpapi,internal/mcpapi,internal/platform",reports/v4-single-0065.md,0065 正式前后端构建、版本迁移、授权与定向 race 通过。全量验收仍未执行。
+V4-E2E-02,Web/REST/MCP对相同动作获得一致的身份、状态、错误和幂等结果。,in_progress,partial,"internal/httpapi,internal/platform,frontend/src",reports/v4-single-0065.md,0065 管理台凭据与 API Key 分离，成员变更、会话失效与独立客户端鉴权已验。尚未逐动作核验全部跨端结果。
+V4-E2E-03,跨租户项目/卷/镜像/Secret ID、路径穿越、无权限产物、模型伪造确认被拒绝。,in_progress,partial,"internal/httpapi,internal/mcpapi,internal/platform",reports/v4-single-0061.md,跨租户镜像和角色拒绝，其他权限待验。
+V4-E2E-04,新旧MCP协议分别用真实官方client验证发现/兼容、tools调用、资源读取和错误；默认HTTP完整可用。,in_progress,partial,"internal/httpapi,internal/mcpapi,internal/platform",reports/v4-single-0065.md,0065 复验双协议 HTTP/stdio 与授权，未覆盖所有工具实际业务。
+V4-E2E-05,一台有KVM的Linux机器无外接存储启动真实VM，明确Guest内核和VMM进程；不能用容器冒充。,implemented,passed,"internal/httpapi,internal/platform,frontend/src",reports/v4-single-0061.1.md,同机根盘和独立工作盘核验。真实非 root Firecracker 进程、可执行 inode、内核哈希、Guest Linux 6.1.155+ 均已实测。
+V4-E2E-06,创建、启动、重启、停止、删除、幂等重试和失败清理真实可验证。,in_progress,partial,"internal/httpapi,internal/platform,frontend/src",reports/v4-single-0061.1.md,真实停止、启动、新代、重复请求、回收、恢复新副本均通过。原地 reboot、故障注入仍待验。
+V4-E2E-07,执行、文件、PTY、console、Go/Python调试均经平台完成，Guest无SSH/端口映射/预览/VNC依赖。,in_progress,partial,"internal/httpapi,internal/platform,frontend/src",reports/v4-single-0061.1.md,真实 Linux Guest 文件和命令，无入站。PTY、console、调试仍待验。
+V4-E2E-08,长编译任务开始后断开MCP再连，查询相同exec_id；等待取消不杀后台任务，显式取消回收进程树。,in_progress,partial,"internal/httpapi,internal/platform,frontend/src",reports/v4-single-0061.1.md,1 GiB 真实冷编译 12.73 秒。未验 MCP 长任务断线或进程树取消。
+V4-E2E-09,输出游标、截断、stdin、signal、PTYresize、Node/Guest重启后的可恢复与不可恢复边界实测。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-10,Git地址变体、多remote、Fork、改名、URL复用、私有权限、空库/离线、LFS/submodule有用例。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-11,staged/unstaged/untracked/delete/rename/binary/symlink/exec-bit及未推送commit正确保存。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-12,首次导入→Guest改动→checkpoint→删除计算→新Session恢复，未变化内容不重新上传，修改字节与index状态可核对。,in_progress,partial,"internal/httpapi,internal/platform,frontend/src",reports/v4-single-0061.1.md,非 Git 项目跨会话单文件差异、删除计算及独立检查点恢复已核实。增量传输与 Git 索引待验。
+V4-E2E-13,同repo多个Project不误合并；显式Project冲突返回BINDING_CONFLICT；无Connector不得凭本地路径读取电脑。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-14,两个Agent独立改同文件不互相覆盖，merge plan检查target tip/冲突，保存/commit/merge/push分开。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-15,dirty/save/durability分开显示，last checkpoint已持久而新修改未保存不能显示全部安全。,in_progress,partial,"internal/httpapi,internal/platform,frontend/src",reports/v4-single-0065.md,0065 查看关联副本保存状态、代次、租约和存储。HTTP 复验从检查点恢复新副本，完整故障矩阵待验。
+V4-E2E-16,Admin上传模板、固定digest、隔离校验、冷启动Guest握手后发布；普通用户无法访问上传/登记入口。,in_progress,partial,"internal/httpapi,internal/mcpapi,internal/platform",reports/v4-single-0061.md,仅已验普通用户登记拒绝，模板验证与发布待验。
+V4-E2E-17,表单/REST/MCP/YAML禁止外部base URL、用户CustomImage作为base、未知模板、未发布/撤销模板、伪造digest。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-18,普通源码/配置文件上传仍可用；权限收紧不误伤文件功能。,in_progress,partial,"internal/httpapi,internal/mcpapi,internal/platform",reports/v4-single-0061.md,环境项目上传与同步已验，其他文件路径待验。
+V4-E2E-19,包安装、文件写入、目录权限、环境与系统修改、Guest脚本、验证由单一Recipe合同驱动。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-20,构建只能发生在临时VM；Host未执行用户脚本；配方损坏Guest Agent时冷启动验证失败且不可发布。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-21,镜像版本不可变，更新模板不改变既有镜像；请求属性与实际能力分开；版本错误使环境计划需复核。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-22,构建长任务、取消、失败重试、超额、日志脱敏、临时盘/VM回收和引用保护可验证。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-23,用户页面配置普通变量、密码、Token、SSHkey及passphrase/known_hosts，保存后正常读取不返回明文。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-24,启动自动注入后，非登录shell/后台exec能访问授权私有Git/依赖/测试服务，全程无人工认证。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-25,注入失败/Secret过期/作用域不符时不显示READY，错误不含秘密；重试不重复破坏文件。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-26,刷新只改变后续exec，已运行服务显示restart_required；实际重启后显示新applied_revision。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-27,Fork/冷重启/运行态恢复重新检查权限，跨用户不能继承私人Secret；tmpfs、swap、内存快照风险策略有测试。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-28,镜像不包含平台主动持久化的长期用户秘密；构建凭据/产物残留限制如实说明，不伪造绝对防泄漏。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-29,同项目Go/Node/Python/E2E分别绑定环境，新Session按scope/task/role复用正确版本；临时覆盖不改默认。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-30,无Git项目可从空项目写测试文件→checkpoint→登记suite→保存TestPlan→重新会话运行。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-31,Chromium/Firefox/WebKit在Guest内访问同VMlocalhost应用，截图/trace/video/JUnit通过平台获取。,in_progress,partial,"internal/httpapi,internal/mcpapi,internal/platform",reports/v4-single-0061.md,三引擎受控接口夹具拒绝越界，待真实 VM。
+V4-E2E-32,同镜像多浏览器和多镜像独立cell真实执行，各attempt隔离profile/cookies/data，重试保留首次失败。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-33,跨VM私网或需要远端浏览器回连Guest的组合明确blocked/unsupported；真实Safari/Windows服务缺失标environment-blocked，覆盖不完整不标全部通过。,in_progress,partial,"internal/httpapi,internal/mcpapi,internal/platform",reports/v4-single-0061.md,多组件计划明确阻塞，远端覆盖待验。
+V4-E2E-34,目标变更、过期凭据、框架/浏览器版本不匹配、矩阵超额和worker重试有负向用例。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-35,至少两个Node完成调度、能力过滤、资源预留、Guest任务路由；旧VMM只由一个Provider管理。,deferred,not_run,,,按用户当前单机范围延期，不计通过。
+V4-E2E-36,集群local卷固定节点，节点失联不能假装卷在别处；复制恢复后字节验证及归属切换有证据。,deferred,not_run,,,按用户当前单机范围延期，不计通过。
+V4-E2E-37,一个共享后端完成分配/挂接/停止/快照/克隆/恢复/删除；失联旧写者被停止或fenced后才接管。,deferred,not_run,,,按用户当前单机范围延期，不计通过。
+V4-E2E-38,同部署拒绝异构后端混搭；活跃卷下的配置切换被阻止或由明确迁移完成；S3不充当直接块卷。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-39,运行态Pause与Hibernate的内存占用不同，VM状态+磁盘联合快照一致，挂盘/热插拔只在能力支持时进行。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-40,TTL/idle在后台执行，重复事件、控制面重启、保存失败、Host失联、cleanup失败能收敛；计算硬期限不额外删除可恢复数据。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-41,删除Sandbox保留Workspace/卷；备份恢复包含密钥与数据，实际restore drill通过。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-42,Admin模板、用户配方、凭据注入、项目恢复、调试、E2E、集群设置等完整关键旅程真实连API。,not_started,not_run,,,V4 尚未验收，不沿用 V3 结论。
+V4-E2E-43,桌面/手机、浅深主题、loading/empty/error/stale/权限、长任务重连有截图和行为证据。,in_progress,partial,"frontend/src,frontend/tests/console-https.cjs,frontend/tests/console-routes.cjs",reports/v4-single-0065.1.md,0065.1 隔离 TLS 验证 31 条页面的双尺寸及登录、权限、主题、语言、空态、加载、错误、陈旧重试及旧深链。线上只读核对真实 Host。长任务重连未覆盖。
+V4-E2E-44,核对需求清单、所有已支持Provider/Storage/Template矩阵与测试证据，输出未验证项及原因，不用“接口已留”冒充支持。,in_progress,partial,"internal/httpapi,internal/mcpapi,internal/platform",reports/v4-single-0061.1.md,已记录单机验收步骤、受信输入与实际限制。完整 V4 未完成。

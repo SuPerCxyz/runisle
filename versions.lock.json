@@ -1,0 +1,84 @@
+{
+  "control_plane": {
+    "go": "1.26.8",
+    "pgx": "v5.13.0",
+    "jsonschema": "v6.0.3",
+    "regexp2": "v1.11.0",
+    "sys": "v0.50.0",
+    "postgres_image": "postgres:17.12-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0"
+  },
+  "mcp": {
+    "go_sdk": "v1.9.1",
+    "protocol_versions": ["2026-07-28", "2025-11-25"],
+    "transports": ["streamable_http_stateless", "stdio"]
+  },
+  "deployment_tests": {
+    "nginx_image": "nginx:1.30.9-alpine@sha256:e34b30a4e3653605a212b827a52133b54fb40b187547e5899ecd5f0cbe5f9e90"
+  },
+  "e2b_runtime": {
+    "source_commit": "08b89af151af03fd58f215de5f776412a35684e8",
+    "embed_version": "v0.32.0",
+    "envd_version": "v0.10.0",
+    "python_sdk": "2.46.0",
+    "control_plane_api": "/v2/sandboxes",
+    "envd_data_transport": "Connect JSON",
+    "embed_files_sha256": {
+      "compose.yaml": "3badde3c34c40cda42619b3edb1391a6341ca65df0afffa5ca1c43a9ee70a7dc",
+      ".env": "09f92009b0614fbecbbd754cba0765a8ad03a58ff58e2b703c2891109013245c",
+      "scripts/preflight.sh": "db87fe2668c3104459f0e462d5dd6c46b0a6ad42efdca632d5407492d571f2b9"
+    },
+    "oci_images": {
+      "clickhouse/clickhouse-server:25.8.30.16": "sha256:f3f6c013eee7f922b130078afc77626e72d37b4071b85ba92a675aa002d59e34",
+      "otel/opentelemetry-collector-contrib:0.166.0": "sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f",
+      "postgres:18.7-alpine": "sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411",
+      "redis:7.4.12": "sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738",
+      "timberio/vector:0.62.0-alpine": "sha256:149c77c09aabf16a3aa543abf9cea2e2152c1d9a7d4a45669fe7ad05f4ed8b27",
+      "us-docker.pkg.dev/e2b-artifacts/api/api:v0.32.0": "sha256:60c0c11e49b733f8b2cba59762e8ab3b8be8378cd116ba8c8c8b867b0bddcb0c",
+      "us-docker.pkg.dev/e2b-artifacts/api/db-migrator:v0.32.0": "sha256:1f23f4edc22a16f86435b1fd165d7d2f5da43fe5316f64c92ea2fee2ee9c5ba7",
+      "us-docker.pkg.dev/e2b-artifacts/clickhouse-migrator/clickhouse-migrator:v0.32.0": "sha256:6e519f225d0aea9de2d33c5fd1e48a4884437b9e118ed97b3f2d0b89ad6ceeb0",
+      "us-docker.pkg.dev/e2b-artifacts/client-proxy/client-proxy:v0.32.0": "sha256:815fd78fc245f565b9bec1d1494fd970277b23d431c9b4472efdb0d80543bccf",
+      "us-docker.pkg.dev/e2b-artifacts/dashboard/dashboard:v0.5.1": "sha256:c4291f5e0da1b3511a521bf19f302cadfbcf39bf9f5f91ac390a4b33b8f98cbd",
+      "us-docker.pkg.dev/e2b-artifacts/embed/node-e2b:v0.32.0": "sha256:a9fc385a9d060bbd3b84e8873038c44f632a8e01c64649c49bc8eedd1cd757e7",
+      "us-docker.pkg.dev/e2b-artifacts/embed/seed:v0.32.0": "sha256:9e810c55ead01f3f208540058e34bb93d8364dc2952f8e4534c4768074d4dabf",
+      "us-docker.pkg.dev/e2b-artifacts/embed/tools:v0.32.0": "sha256:8c2bfb9de4f2cf0303633197d2205bae633342f56849c6857812c9da6f23c6a3"
+    }
+  },
+  "native_runtime": {
+    "architecture": "x86_64",
+    "firecracker": "v1.16.2",
+    "release_sha256": "32e3cdcd4081f91fe2b024a266f57dcb3b4e5fec5033e0cb22467ad7f7820bda",
+    "firecracker_sha256": "8227875ceda44177a4d501052dae4a2f9d7837362f5399f02cf0748e68418377",
+    "jailer_sha256": "99832d2270741af67ffacd46da716b4b016338541af5a742907ab965b2e9ac9e",
+    "guest_kernel": "6.1.155",
+    "guest_kernel_source": "https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/v1.15/x86_64/vmlinux-6.1.155",
+    "guest_kernel_sha256": "e20e46d0c36c55c0d1014eb20576171b3f3d922260d9f792017aeff53af3d4f2",
+    "guest_kernel_config_sha256": "024b2aae62fe7131f9a9ab80f27619c882c0a37265dd105adae01d2867bef7c3",
+    "guest_agent": "runisle-guest/1",
+    "debug_adapters": {
+      "delve": "1.26.3",
+      "debugpy": "1.8.22"
+    }
+  },
+  "native_playwright_fixture": {
+    "version": "1.62.0",
+    "oci_image": "mcr.microsoft.com/playwright:v1.62.0-noble@sha256:baed2032d533817f3dbe6425de795788430ba345e819a1201337009ba17c9d07",
+    "oci_linux_amd64_config_sha256": "50cbb76d250a50002045a95f484c5f40573cde831adbe40c784052c037e36118",
+    "package_integrity": {
+      "playwright": "sha512-Z14dG305dgaLu6foB1TXQagFiW8JfSUIUaUuPaKQ6NtBPKF1P/qXcqfh6c6K/icPqdy37JmjbiBXf6JNg6Sylw==",
+      "playwright-core": "sha512-nsNRyq0r2zsG8AcRHWknc9QRA5XCueC7gWMrs+Gx2tlZn9hcl8zudfh00lhJPY1DE7NmZ6bDsT9g2yey8mXljA=="
+    },
+    "browsers": {
+      "chromium": {"revision": "1234", "version": "151.0.7922.34"},
+      "firefox": {"revision": "1538", "version": "153.0"},
+      "webkit": {"revision": "2336", "version": "26.5"}
+    }
+  },
+  "build_environment": {
+    "node": "24.18.0",
+    "pnpm": "11.25.0",
+    "docker": "29.6.1",
+    "go_image": "golang:1.26.8-alpine3.24@sha256:8ac98ca534ac3f51e1f420a1dd2c15e74c75cfa0f23f3ad27eb5d7236c349a0c",
+    "node_image": "node:24.18.0-alpine3.24@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd",
+    "base_image": "alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+  }
+}

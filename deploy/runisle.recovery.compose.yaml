@@ -1,0 +1,16 @@
+# Management is via a restricted docker exec command only.
+services:
+  worker:
+    profiles: [recovery-disabled]
+  api:
+    ports: !reset []
+    environment:
+      RUNISLE_RECOVERY: isolated
+      RUNISLE_LISTEN: 127.0.0.1:8080
+      RUNISLE_REPOSITORY_PROBE_ORIGINS: ""
+      RUNISLE_MCP_ALLOWED_ORIGINS: ""
+    dns: 127.0.0.1
+networks:
+  default:
+    internal: true
+    name: "${RUNISLE_PROJECT_NAME:?}_recovery"

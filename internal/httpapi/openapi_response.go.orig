@@ -1,0 +1,221 @@
+package httpapi
+
+import (
+	"net/http"
+	"slices"
+	"strconv"
+)
+
+func binaryContent(mediaTypes ...string) schema {
+	result := make(schema, len(mediaTypes))
+	for _, media := range mediaTypes {
+		result[media] = schema{}
+	}
+	return result
+}
+
+func (s *Server) outputPayload(contract string) schema {
+	wire := s.contractSchema(contract, true)
+	properties, _ := wire["properties"].(schema)
+	data, _ := properties["data"].(schema)
+	if data == nil {
+		return schema{}
+	}
+	if choices, ok := data["anyOf"].([]any); ok {
+		choices = slices.DeleteFunc(choices, func(choice any) bool {
+			variant, _ := choice.(schema)
+			return variant["type"] == "null"
+		})
+		if len(choices) == 1 {
+			data = choices[0].(schema)
+		} else {
+			data["anyOf"] = choices
+		}
+	}
+	if definitions, ok := wire["$defs"]; ok {
+		data["$defs"] = definitions
+	}
+	return data
+}
+
+func (s *Server) documentOperationComponent() {
+	value := s.outputPayload("operation_get")
+	value["properties"].(schema)["version"] = positiveInteger
+	value["required"] = append(value["required"].([]any), "version")
+	s.addAPISchema("Operation", value)
+}
+
+func (s *Server) documentResponse(action, contract string, success int, operation schema) {
+	responses := operation["responses"].(schema)
+	result := responses[strconv.Itoa(success)].(schema)
+	if success == http.StatusNoContent {
+		return
+	}
+	payload := s.responsePayload(action, contract, success)
+	result["content"] = jsonContent(payload)
+
+	switch action {
+	case "key.issue":
+		responses["200"] = schema{"description": "Idempotent replay returns metadata without the token.", "content": jsonContent(apiKeyIssue(false))}
+	case "session.open":
+		responses["409"] = schema{"description": "Session binding or request conflict.", "content": jsonContent(schema{"oneOf": []schema{payload, schemaReference("Error")}})}
+	case "workspace.restore":
+		responses["200"] = schema{"description": "The explicit restore mode returns the operation.", "content": jsonContent(schemaReference("Operation"))}
+	case "workspace.checkpoint":
+		responses["202"] = schema{"description": "The current Guest owns the workspace. Poll the operation for verified checkpoint evidence.",
+			"content": jsonContent(schemaReference("Operation")), "headers": operationLocation()}
+	case "workspace.export":
+		result["content"].(schema)["application/x-tar"] = schema{}
+		result["headers"] = downloadHeaders(true)
+	case "workspace.export.read":
+		result["content"] = binaryContent("application/x-tar", "application/zip", "application/x-git-bundle", "text/x-diff")
+		result["headers"] = downloadHeaders(true)
+	case "repository.archive.get":
+		result["content"] = binaryContent("application/x-tar")
+		result["headers"] = downloadHeaders(false)
+	case "test_artifact_read":
+		result["content"] = binaryContent("application/json", "image/png", "application/xml", "text/html")
+		result["headers"] = schema{"Content-Disposition": schema{"schema": textSchema}, "Content-Security-Policy": schema{"schema": textSchema}}
+	case "events.list":
+		result["content"].(schema)["text/event-stream"] = schema{}
+	case "metrics.read":
+		result["content"] = schema{"text/plain": schema{"schema": textSchema}}
+		operation["description"] = "Current operation counts for the authenticated tenant administrator."
+	}
+	if success == http.StatusAccepted {
+		result["headers"] = operationLocation()
+	}
+}
+
+func operationLocation() schema {
+	return schema{"Location": schema{"description": "Relative URL for the persisted operation.", "schema": textSchema}}
+}
+
+func (s *Server) responsePayload(action, contract string, success int) schema {
+	if success == http.StatusAccepted {
+		return schemaReference("Operation")
+	}
+	switch contract {
+	case "operation_get", "operation_cancel", "project_import", "repository_sync_apply", "workspace_prepare",
+		"workspace_merge_apply", "project_index_build", "project_index_delete":
+		return schemaReference("Operation")
+	}
+	if contract != "" {
+		value := s.outputPayload(contract)
+		if contract == "test_run_get" || contract == "test_run_list" {
+			run := value["$defs"].(schema)["TestRun"].(schema)
+			run["properties"].(schema)["coverage_complete"] = booleanSchema
+			run["required"] = append(run["required"].([]any), "coverage_complete")
+		}
+		return s.addAPISchema(action+".response", value)
+	}
+	switch action {
+	case "operation.retry", "execution.cancel":
+		return schemaReference("Operation")
+	case "identity.current":
+		return closedObject(schema{"tenant_id": id, "user_id": id, "role": role}, nil)
+	case "key.issue":
+		return apiKeyIssue(true)
+	case "storage.upload", "storage.upload.get":
+		return closedObject(schema{"upload_id": id, "project_id": id, "expires_at": dateTimeSchema,
+			"missing_chunks":        arraySchema(closedObject(schema{"index": unsignedInteger, "sha256": digestSchema, "size": unsignedInteger}, nil)),
+			"required_upload_bytes": unsignedInteger}, nil)
+	case "workspace.create", "workspace.get", "workspace.status", "workspace.restore", "workspace.lease.release", "workspace.edit":
+		return s.addAPISchema("Workspace", workspaceSchema())
+	case "workspace.list":
+		return closedObject(schema{"items": arraySchema(s.addAPISchema("Workspace", workspaceSchema())), "next_cursor": nullable(textSchema)}, nil)
+	case "workspace.lease":
+		return closedObject(schema{"workspace_id": id, "lease_id": id, "fencing_epoch": positiveInteger, "expires_at": dateTimeSchema,
+			"current_generation": unsignedInteger, "workspace_version": positiveInteger}, nil)
+	case "workspace.files":
+		return closedObject(schema{"files": arraySchema(schemaReference("ManifestFile"))}, nil)
+	case "workspace.diff":
+		return closedObject(schema{"workspace_id": id, "base_revision": id, "generation": unsignedInteger,
+			"changed_files": arraySchema(schemaReference("ManifestFile")), "deleted_files": arraySchema(textSchema), "truncated": booleanSchema}, nil)
+	case "workspace.checkpoint":
+		return s.addAPISchema("Checkpoint", checkpointSchema())
+	case "workspace.checkpoint.list":
+		return closedObject(schema{"items": arraySchema(s.addAPISchema("Checkpoint", checkpointSchema())), "next_cursor": nullable(textSchema)}, nil)
+	case "workspace.export":
+		return s.addAPISchema("WorkspaceExport", s.outputPayload("workspace_export"))
+	case "project.update", "project.identity.revoke":
+		return s.addAPISchema("Project", s.outputPayload("project_get"))
+	case "repository.sync.get":
+		return s.addAPISchema("RepositorySyncPlan", s.outputPayload("repository_sync_plan"))
+	case "repository.identity.verify":
+		return closedObject(schema{"provider_instance_id": id, "provider_repo_id": textSchema, "canonical_path": textSchema}, nil)
+	case "repository.connector.stage":
+		return closedObject(schema{"manifest_id": id}, nil)
+	case "sandbox.readiness":
+		return readinessSchema()
+	case "sandbox.pty.open", "sandbox.pty.read", "sandbox.pty.write", "sandbox.pty.resize":
+		return s.addAPISchema("TerminalView", ptyViewSchema())
+	case "execution.get":
+		return closedObject(schema{"execution_id": id, "operation_id": id, "state": textSchema, "exit_code": nullable(schema{"type": "integer"}),
+			"stdout": textSchema, "stderr": textSchema, "output_truncated": booleanSchema}, nil)
+	case "runtime.list":
+		runtime := closedObject(schema{"runtime_instance_id": id, "provider_kind": textSchema, "template_revision_id": id,
+			"capabilities":               schema{"type": "object", "additionalProperties": stringEnum("supported", "unsupported", "unverified")},
+			"configured_runtime_version": textSchema}, schema{"runtime_source_revision": textSchema})
+		return closedObject(schema{"items": arraySchema(runtime), "next_cursor": schema{"type": "null"}}, nil)
+	case "agent_run.finish", "agent_run.retry":
+		return s.addAPISchema("AgentRun", s.outputPayload("agent_run_get"))
+	case "test_run_preview_get", "test_run_retry_preview":
+		preview := s.addAPISchema("TestMatrixPreview", s.outputPayload("test_matrix_preview"))
+		return closedObject(schema{"preview": preview, "derived_from_run_id": nullable(id),
+			"original_required_total": unsignedInteger, "selected_required_total": unsignedInteger}, nil)
+	default:
+		return schema{}
+	}
+}
+
+func apiKeyIssue(initial bool) schema {
+	fields := schema{"api_key_id": id, "user_id": id, "name": name, "prefix": textSchema,
+		"expires_at": dateTimeSchema, "revoked_at": nullable(dateTimeSchema), "replayed": schema{"const": !initial}}
+	if initial {
+		fields["token"] = textSchema
+	}
+	return closedObject(fields, nil)
+}
+
+func workspaceSchema() schema {
+	return closedObject(schema{"workspace_id": id, "project_id": id, "base_revision": id, "name": textSchema, "version": positiveInteger,
+		"current_generation": unsignedInteger, "checkpoint_generation": nullable(unsignedInteger), "last_checkpoint_id": nullable(id),
+		"dirty_state": textSchema, "save_state": textSchema, "durability": textSchema, "durability_scope": nullable(textSchema),
+		"writer_lease_owner": nullable(id), "writer_lease_expires_at": nullable(dateTimeSchema), "fencing_epoch": unsignedInteger,
+		"updated_at": dateTimeSchema}, schema{"plan_id": id})
+}
+
+func checkpointSchema() schema {
+	return closedObject(schema{"checkpoint_id": id, "workspace_id": id, "project_id": id, "project_revision_manifest_id": id,
+		"checkpoint_generation": unsignedInteger, "manifest_digest": digestSchema, "durability": textSchema,
+		"durability_scope": textSchema, "created_at": dateTimeSchema}, schema{"workspace_version": positiveInteger})
+}
+
+func readinessSchema() schema {
+	return closedObject(schema{"guest_agent_ready": booleanSchema, "pty_supported": booleanSchema, "build_verified": booleanSchema, "workspace_ready": booleanSchema,
+		"tools_ready": booleanSchema, "envd_version": nullable(textSchema), "desired_state": textSchema, "observed_at": nullable(dateTimeSchema),
+		"provider_end_at": nullable(dateTimeSchema), "provider_pause_mode": nullable(textSchema), "provider_paused_retention_seconds": nullable(unsignedInteger),
+		"provider_termination_accepted_at": nullable(dateTimeSchema), "incarnation_id": textSchema,
+		"delete_at": nullable(dateTimeSchema), "warning_before_seconds": unsignedInteger,
+		"warning_deadline_at": nullable(dateTimeSchema), "warned_at": nullable(dateTimeSchema)},
+		schema{"guest_agent_version": textSchema, "hard_expiry": hardExpirySchema()})
+}
+
+func hardExpirySchema() schema {
+	asset := closedObject(schema{"asset_id": id, "size_bytes": unsignedInteger, "preserved_at": dateTimeSchema,
+		"tenant_id": id, "project_id": id, "sandbox_id": id, "workspace_id": id, "incarnation_id": id,
+		"generation": unsignedInteger, "lease_epoch": positiveInteger}, nil)
+	return closedObject(schema{"operation_id": id, "deadline": dateTimeSchema, "state": textSchema,
+		"uncheckpointed_changes_possible": booleanSchema}, schema{"reason": stringEnum("hard_expires_at", "delete_at"), "workspace_id": id, "last_checkpoint_id": id,
+		"last_checkpoint_generation": unsignedInteger, "last_checkpoint_at": dateTimeSchema, "native_recovery": asset})
+}
+
+func downloadHeaders(manifest bool) schema {
+	headers := schema{"Content-Disposition": schema{"schema": textSchema}, "Content-Length": schema{"schema": unsignedInteger},
+		"Content-Digest": schema{"schema": textSchema}}
+	if manifest {
+		headers["X-Workspace-Manifest-Digest"] = schema{"schema": digestSchema}
+	}
+	return headers
+}

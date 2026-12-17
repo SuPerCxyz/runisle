@@ -1,0 +1,73 @@
+# V4 设计契约示例。所有 secret ID 均为占位引用，没有真实密码、Token 或私钥。
+# 用户先在 Web 凭据页面录入真实值，再将真实引用关联到本配置。
+apiVersion: runisle.io/v1alpha1
+kind: EnvironmentInjectionProfile
+metadata:
+  name: company-development
+  description: 项目开发所需普通配置和出站认证
+spec:
+  scope:
+    kind: project
+    projectId: project-runisle
+  missingRequiredPolicy: block_ready
+  refreshPolicy:
+    mode: next_execution
+  entries:
+    - id: timezone
+      type: environment
+      name: TZ
+      value: Asia/Shanghai
+    - id: test-service-token
+      type: secret_environment
+      name: TEST_SERVICE_TOKEN
+      secretRef:
+        id: secret-test-service-token
+        versionPolicy: latest_active
+      required: true
+    - id: kubeconfig
+      type: secret_file
+      path: /run/runisle/credentials/kubernetes/config
+      mode: "0600"
+      owner: root
+      group: root
+      secretRef:
+        id: secret-test-kubeconfig
+        versionPolicy: latest_active
+      activation:
+        - kind: environment
+          name: KUBECONFIG
+      required: true
+    - id: company-git-key
+      type: ssh_key
+      executionUser: root
+      secretRef:
+        id: secret-company-git-key
+        versionPolicy: latest_active
+      knownHostsRef:
+        id: artifact-company-git-known-hosts
+        digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      hosts:
+        - alias: company-git
+          hostName: git.example.internal
+          port: 22
+          user: git
+      keyLifetimeSeconds: 3600
+      required: true
+    - id: git-noninteractive
+      type: environment
+      name: GIT_TERMINAL_PROMPT
+      value: "0"
+    - id: startup-check
+      type: init_script
+      interpreter: /bin/sh
+      shell: |
+        test -d /workspace
+        test -r "$KUBECONFIG"
+      workingDirectory: /workspace
+      executionUser: root
+      timeoutSeconds: 30
+      credentialEntryIds: ["kubeconfig"]
+      runOn: ["first_start", "cold_start", "fork", "cold_restore"]
+      required: true
+# SSH 凭据仅用于 Guest 发起出站认证，不部署 sshd、不创建入站映射。
+# secret_file 的实际内容存在 Guest 的凭据 tmpfs；它仍可能进入内存快照。

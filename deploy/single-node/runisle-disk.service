@@ -1,0 +1,11 @@
+[Unit]
+Description=Verify the RunIsle local storage and Host identity
+After=local-fs.target
+Before=runisle-postgres.service runisle-native-host.service runisle-worker.service runisle-api.service
+
+[Service]
+Type=oneshot
+Environment=LC_ALL=C
+UMask=0077
+LimitCORE=0
+ExecStart=/usr/local/sbin/runisle-node-check

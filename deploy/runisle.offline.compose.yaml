@@ -1,0 +1,13 @@
+# IDs are supplied only by scripts/offline-images.py after checking the source and release.
+services:
+  db:
+    image: "${RUNISLE_OFFLINE_PG_ID:?}"
+    pull_policy: never
+  api:
+    image: "${RUNISLE_OFFLINE_API_ID:?}"
+    build: !reset null
+    pull_policy: never
+  worker:
+    image: "${RUNISLE_OFFLINE_API_ID:?}"
+    build: !reset null
+    pull_policy: never

@@ -1,0 +1,58 @@
+{
+  "candidate_eligible": true,
+  "cold_boots": 2,
+  "declared_distribution": "runisle",
+  "declared_distribution_version": "1.0",
+  "declared_languages": [
+    {
+      "name": "python3",
+      "version": "3.12.16"
+    }
+  ],
+  "description": "Python 数据处理环境",
+  "guest_agent_sha256": "bd19a2e8a9208832c5dc0e317e69f99d9f3a56a8a45984c72fe7f111628727be",
+  "guest_kernel": "6.1.155+",
+  "is_current": true,
+  "kernel_sha256": "e20e46d0c36c55c0d1014eb20576171b3f3d922260d9f792017aeff53af3d4f2",
+  "kernel_source": "platform",
+  "kind": "base",
+  "measured_tools": [
+    {
+      "default_active": true,
+      "name": "busybox",
+      "version": "1.37.0"
+    },
+    {
+      "default_active": true,
+      "name": "python3",
+      "version": "3.12.16"
+    }
+  ],
+  "min_rootfs_bytes": 50331648,
+  "name": "example-data",
+  "platform": {
+    "architecture": "amd64",
+    "distribution": "runisle",
+    "distribution_version": "1.0",
+    "os": "linux"
+  },
+  "preferences": [
+    "数据处理"
+  ],
+  "probe_sha256": "e1489303a381e2f2603d5abfa3d047a280c78a9624cc2194f534c2024183f0a8",
+  "purpose": "数据处理",
+  "revision_number": 1,
+  "rootfs_format": "raw_ext4",
+  "rootfs_sha256": "686d1be5f8e6bc6a22088d441701289acb2fae5c8654fe459cf68b4a30a14ead",
+  "series_id": "vmseries_example",
+  "size_bytes": 50331648,
+  "state": "published",
+  "tags": [
+    "linux",
+    "数据处理"
+  ],
+  "template_revision_id": "vmimg_example",
+  "verification_expires_at": "2026-12-16T03:12:39.101917Z",
+  "verification_state": "verified",
+  "verified_at": "2026-12-15T03:12:39.101917907Z"
+}

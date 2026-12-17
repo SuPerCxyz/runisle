@@ -1,0 +1,162 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './styles/theme.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  html {
+    @apply overflow-x-hidden;
+    font-size: 17px;
+  }
+  body {
+    @apply min-h-svh w-full bg-background text-foreground has-[div[data-variant='inset']]:bg-sidebar;
+  }
+
+  /* Override Radix scroll locking for sticky headers */
+  body[data-scroll-locked] {
+    overflow: unset !important;
+  }
+
+  /* Cursor pointer for buttons */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Prevent focus zoom on mobile devices */
+  @media screen and (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 2rem;
+}
+
+@utility no-scrollbar {
+  /* Hide scrollbar for Chrome, Safari and Opera */
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  /* Hide scrollbar for IE, Edge and Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+@utility faded-bottom {
+  @apply after:pointer-events-none after:absolute after:inset-s-0 after:bottom-0 after:hidden after:h-32 after:w-full after:rounded-b-2xl after:bg-[linear-gradient(180deg,transparent_10%,var(--background)_70%)] md:after:block;
+}
+
+/* styles.css */
+.CollapsibleContent {
+  overflow: hidden;
+}
+.CollapsibleContent[data-state='open'] {
+  animation: slideDown 300ms ease-out;
+}
+.CollapsibleContent[data-state='closed'] {
+  animation: slideUp 300ms ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    height: var(--radix-collapsible-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?inline') format('woff2');
+}
+@font-face {
+  font-family: Manrope;
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?inline') format('woff2');
+}
+
+@theme inline {
+  --font-sans: 'Inter', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
+}
+
+@layer base {
+  html { color-scheme: light; }
+  html.dark { color-scheme: dark; }
+  body { @apply font-sans antialiased; }
+  h1, h2, h3, [data-slot='card-title'] { font-family: Manrope, var(--font-sans); }
+  a:focus-visible, summary:focus-visible { @apply rounded-sm outline-2 outline-offset-2 outline-ring; }
+  [data-slot='dialog-content'] :where(form, fieldset, [data-slot='dialog-header']) { min-width: 0; }
+  [data-slot='dialog-description'], [data-slot='dialog-title'], dd, [data-slot='card-title'] { overflow-wrap: anywhere; }
+  [data-slot='select-trigger'] > [data-slot='select-value'] { @apply block min-w-0 truncate; }
+  [data-slot='select-content'] { max-width: min(36rem, calc(100vw - 2rem)); }
+  [data-slot='select-item'] { overflow-wrap: anywhere; }
+  [data-slot='sidebar-menu-button'][data-active='true'] { @apply bg-sidebar-accent font-medium text-sidebar-accent-foreground; }
+  [data-slot='sidebar-inset'] { min-width: 0; }
+  [data-slot='button']:not([aria-label]):not(.rounded-full) { max-width: 100%; }
+  @media (max-width: 767px) {
+    [data-slot='button']:not(.rounded-full):not([data-sidebar]) { @apply h-auto min-h-9 whitespace-normal; }
+    [data-slot='sidebar-menu-button'], [data-slot='sidebar-menu-sub-button'], [data-slot='dropdown-menu-item'] { @apply min-h-10; }
+    [data-slot='dialog-content'] { @apply p-4; }
+    [data-slot='card-header'], [data-slot='card-content'] { @apply px-4; }
+    [data-slot='select-trigger'] { min-height: 2.5rem; }
+  }
+}
+
+@layer components {
+  .page-tools { @apply ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2; }
+  .page-tools:empty { display: none; }
+  .main-content { width: min(90%, calc(100% - 48px)); margin-inline: auto; }
+  .row-scroll, .record-list {
+    @apply min-w-0 max-w-full overflow-x-auto overscroll-x-contain whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring;
+  }
+  .record-list { display: grid; grid-template-columns: minmax(max-content, 1fr); }
+  .record-list > li { @apply flex items-center gap-4 px-3 py-2.5; }
+  .row-scroll [data-slot=button], .record-list [data-slot=button] { @apply whitespace-nowrap; }
+  .directory-table td > p { @apply inline; }
+  .directory-table td > * + * { @apply ms-3; }
+  .row-scroll, .record-list { scrollbar-color: var(--muted-foreground) transparent; scrollbar-width: thin; }
+  .page { @apply flex min-w-0 flex-col gap-4 text-sm; }
+  .page :where([data-slot='card'],[data-slot='card-header'],[data-slot='card-content'],[data-slot='card-header'] > div,form,fieldset) { min-width: 0; }
+  .page :where([data-slot='card-content'] > ul.divide-y > li) { @apply gap-3 py-4; }
+  .console-link { @apply font-medium text-primary underline-offset-4 hover:underline; }
+  .label-chip { @apply inline-flex w-fit max-w-full items-center rounded-md border bg-muted/50 px-2 py-0.5 text-xs font-medium; }
+  .label-chip[data-tone='ok'] { @apply border-green-200 bg-green-100/60 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-300; }
+  .label-chip[data-tone='failed'] { @apply border-red-200 bg-red-100/60 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-300; }
+  .label-chip[data-tone='warn'] { @apply border-amber-200 bg-amber-100/60 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300; }
+  .label-chip[data-tone='active'] { @apply border-blue-200 bg-blue-100/60 text-blue-800 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,24 @@
+[Unit]
+Description=RunIsle control plane and web console
+After=runisle-postgres.service runisle-native-host.service runisle-worker.service
+Requires=runisle-postgres.service runisle-native-host.service
+Wants=runisle-worker.service
+
+[Service]
+Type=exec
+User=riapi
+Group=riapi
+WorkingDirectory=/var/lib/runisle
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=yes
+EnvironmentFile=/etc/runisle/worker.env
+Environment=RUNISLE_LISTEN=127.0.0.1:8080 RUNISLE_WEB_ROOT=/opt/runisle-web RUNISLE_EXTERNAL_WORKER=1
+ExecStartPre=/usr/local/sbin/runisle-identity
+ExecStart=/usr/local/bin/runisle serve
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=35s
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,466 @@
+{
+  "schema_version": "1.0",
+  "kind": "specification_test_vectors",
+  "notice": "所有 ID、路径和仓库名均为合成测试数据；本文件是验收向量，不表示对应功能已实现或测试通过。",
+  "cases": [
+    {
+      "id": "GIT-001",
+      "description": "经 Provider 验证的 HTTPS 与 SSH 地址",
+      "input": {
+        "urls": [
+          "https://github.com/acme/nocturne.git",
+          "git@github.com:acme/nocturne.git"
+        ],
+        "verified_provider_instance": "github-public",
+        "verified_repository_id": "synthetic-100"
+      },
+      "expected": {
+        "identity_match": true,
+        "authorization_required": true
+      }
+    },
+    {
+      "id": "GIT-002",
+      "description": "非默认端口不能全局删除",
+      "input": {
+        "urls": [
+          "ssh://git@git.example.invalid:2222/team/app.git",
+          "ssh://git@git.example.invalid:2223/team/app.git"
+        ],
+        "alias_verified": false
+      },
+      "expected": {
+        "identity_match": "unproven",
+        "auto_merge": false
+      }
+    },
+    {
+      "id": "GIT-003",
+      "description": "未知 Git 服务路径大小写",
+      "input": {
+        "urls": [
+          "ssh://git@git.example.invalid/team/App.git",
+          "ssh://git@git.example.invalid/team/app.git"
+        ],
+        "provider": "generic"
+      },
+      "expected": {
+        "auto_merge": false,
+        "preserve_path_case": true
+      }
+    },
+    {
+      "id": "GIT-004",
+      "description": "SSH alias 必须验证",
+      "input": {
+        "url": "git@work-git:team/app.git",
+        "verified_alias_map": {}
+      },
+      "expected": {
+        "identity_verified": false,
+        "next_action": "request_or_configure_alias"
+      }
+    },
+    {
+      "id": "GIT-005",
+      "description": "insteadOf 后的有效 URL",
+      "input": {
+        "raw_url": "corp:team/app.git",
+        "effective_url": "ssh://git@git.example.invalid/team/app.git",
+        "rewrite_source": "authorized_local_adapter"
+      },
+      "expected": {
+        "use_effective_url": true,
+        "retain_redacted_provenance": true
+      }
+    },
+    {
+      "id": "GIT-006",
+      "description": "Fork 与 upstream",
+      "input": {
+        "origin_repository_id": "synthetic-fork",
+        "upstream_repository_id": "synthetic-parent",
+        "common_commits": true
+      },
+      "expected": {
+        "identity_match": false
+      }
+    },
+    {
+      "id": "GIT-007",
+      "description": "fetch 和 push 分开",
+      "input": {
+        "fetch_repo": "synthetic-parent",
+        "push_repo": "synthetic-fork"
+      },
+      "expected": {
+        "read_source": "synthetic-parent",
+        "publication_target": "synthetic-fork",
+        "push_authorized_by_detection": false
+      }
+    },
+    {
+      "id": "GIT-008",
+      "description": "多个 remote 没有明确选择",
+      "input": {
+        "remotes": [
+          "origin",
+          "upstream"
+        ],
+        "branch_tracking_remote": null,
+        "selected_remote": null
+      },
+      "expected": {
+        "resolution": {
+          "status": "ambiguous"
+        },
+        "auto_choose_origin": false
+      }
+    },
+    {
+      "id": "GIT-009",
+      "description": "空远端仍可访问",
+      "input": {
+        "ls_remote_exit_code": 0,
+        "refs": []
+      },
+      "expected": {
+        "empty_repository": true,
+        "remote_check_status": "accessible_empty"
+      }
+    },
+    {
+      "id": "GIT-010",
+      "description": "没有指定 ref 不是远端不存在",
+      "input": {
+        "ls_remote_exit_code": 2,
+        "flags": [
+          "--exit-code"
+        ],
+        "pattern": "refs/heads/absent"
+      },
+      "expected": {
+        "infer_repository_missing": false,
+        "remote_check_status": "ref_not_found"
+      }
+    },
+    {
+      "id": "GIT-011",
+      "description": "私有仓库返回 404",
+      "input": {
+        "provider": "github",
+        "http_status": 404,
+        "access_verified": false
+      },
+      "expected": {
+        "claim_missing": false,
+        "remote_check_status": "auth_required_or_not_found"
+      }
+    },
+    {
+      "id": "GIT-012",
+      "description": "平台有代码但远端离线",
+      "input": {
+        "authorized_project_exists": true,
+        "durable_checkpoint_exists": true,
+        "remote_probe": "TIMEOUT"
+      },
+      "expected": {
+        "can_open_checkpoint": true,
+        "remote_check_status": "unreachable"
+      }
+    },
+    {
+      "id": "GIT-013",
+      "description": "同仓库多个 monorepo 项目",
+      "input": {
+        "matching_projects": [
+          "synthetic-api-project",
+          "synthetic-ui-project"
+        ],
+        "requested_subdirectory": null
+      },
+      "expected": {
+        "resolution": {
+          "status": "ambiguous"
+        }
+      }
+    },
+    {
+      "id": "GIT-014",
+      "description": "同 URL 不同租户",
+      "input": {
+        "caller_tenant": "A",
+        "matching_project_tenant": "B",
+        "shared_public_repo": true
+      },
+      "expected": {
+        "visible_match": false,
+        "return_other_tenant_metadata": false
+      }
+    },
+    {
+      "id": "GIT-015",
+      "description": "显式选择与旧绑定冲突，需独立受控切换",
+      "input": {
+        "bound_project": "synthetic-old",
+        "new_project_authorized": true,
+        "old_workspace_dirty": true,
+        "explicit_project_id": "synthetic-new"
+      },
+      "expected": {
+        "resolution_status": "binding_conflict",
+        "selected_project": null,
+        "create_vm": false,
+        "required_action": "authorized_session_binding_update_with_expected_version",
+        "retain_or_checkpoint_old_workspace": true
+      }
+    },
+    {
+      "id": "GIT-016",
+      "description": "检测仓库与旧绑定不一致",
+      "input": {
+        "bound_repo": "synthetic-A",
+        "detected_repo": "synthetic-B",
+        "explicit_project_id": null
+      },
+      "expected": {
+        "resolution": {
+          "status": "binding_conflict",
+          "reason_code": "BINDING_CONFLICT"
+        },
+        "silent_switch": false
+      }
+    },
+    {
+      "id": "GIT-017",
+      "description": "本地提交未 push",
+      "input": {
+        "local_ahead_commits": 2,
+        "remote_contains_head": false
+      },
+      "expected": {
+        "transfer": "controlled_bundle_or_pack",
+        "requires_external_push": false
+      }
+    },
+    {
+      "id": "GIT-018",
+      "description": "dirty 状态不能由 commit 替代",
+      "input": {
+        "staged": [
+          "a.go"
+        ],
+        "unstaged": [
+          "b.go"
+        ],
+        "untracked": [
+          "new.go"
+        ],
+        "ignored": [
+          ".env",
+          "node_modules/"
+        ]
+      },
+      "expected": {
+        "persist_staged": true,
+        "persist_unstaged": true,
+        "persist_selected_untracked": true,
+        "exclude_or_review_ignored": true
+      }
+    },
+    {
+      "id": "GIT-019",
+      "description": "没有 remote 的 Git 项目",
+      "input": {
+        "git_repo": true,
+        "remotes": []
+      },
+      "expected": {
+        "create_platform_project_id": true,
+        "sync_via": "manifest_and_optional_bundle"
+      }
+    },
+    {
+      "id": "GIT-020",
+      "description": "没有 Git 的普通目录",
+      "input": {
+        "git_repo": false
+      },
+      "expected": {
+        "create_platform_project_id": true,
+        "sync_via": "manifest"
+      }
+    },
+    {
+      "id": "GIT-021",
+      "description": "MCP 远程收到本地路径",
+      "input": {
+        "transport": "remote_http",
+        "local_adapter": false,
+        "path": "/home/user/code"
+      },
+      "expected": {
+        "read_local_machine": false,
+        "error": "LOCAL_SOURCE_UNAVAILABLE"
+      }
+    },
+    {
+      "id": "GIT-022",
+      "description": "工作区 generation 冲突",
+      "input": {
+        "expected_generation": 7,
+        "current_generation": 8
+      },
+      "expected": {
+        "publish": false,
+        "error": "STALE_VERSION"
+      }
+    },
+    {
+      "id": "GIT-023",
+      "description": "上传未完成不能当删除",
+      "input": {
+        "previous_manifest": [
+          "a",
+          "b"
+        ],
+        "upload_failed_before_b": true,
+        "delete_tombstones": []
+      },
+      "expected": {
+        "delete_b": false,
+        "checkpoint_publish": false
+      }
+    },
+    {
+      "id": "GIT-024",
+      "description": "lease 过期不等于卷可重新挂载",
+      "input": {
+        "lease_expired": true,
+        "old_host_reachable": false,
+        "old_writer_fenced": false
+      },
+      "expected": {
+        "attach_same_rw_volume": false,
+        "reason_code": "ATTACHMENT_UNCERTAIN",
+        "readiness": {
+          "workspace_ready": false
+        }
+      }
+    },
+    {
+      "id": "GIT-025",
+      "description": "两个 Agent 并行",
+      "input": {
+        "tasks": [
+          "A",
+          "B"
+        ],
+        "same_project": true
+      },
+      "expected": {
+        "independent_workspace_ids": true,
+        "shared_writable_gitdir": false,
+        "shared_rw_ext4": false
+      }
+    },
+    {
+      "id": "GIT-026",
+      "description": "存储无 COW",
+      "input": {
+        "reflink_supported": false,
+        "thin_snapshot_supported": false
+      },
+      "expected": {
+        "provision_workspace": "full_verified_copy",
+        "block_delivery": false
+      }
+    },
+    {
+      "id": "GIT-027",
+      "description": "Sandbox TTL 与保存失败同时发生",
+      "input": {
+        "ttl_expired": true,
+        "checkpoint_result": "FAILED",
+        "workspace_only_copy": true
+      },
+      "expected": {
+        "release_compute_with_policy": true,
+        "delete_workspace_data": false,
+        "save_state": "failed",
+        "reason_code": "SAVE_FAILED_RETAINED",
+        "preserve_prior_checkpoint_durability": true
+      }
+    },
+    {
+      "id": "GIT-028",
+      "description": "无变化的第二会话",
+      "input": {
+        "same_authorized_project": true,
+        "checkpoint_present": true,
+        "source_unchanged": true,
+        "new_host_cache_hit": false
+      },
+      "expected": {
+        "client_full_reupload": false,
+        "backend_materialization_may_transfer_bytes": true
+      }
+    },
+    {
+      "id": "GIT-029",
+      "description": "仓库 rename 后 ID 相同",
+      "input": {
+        "old_path": "acme/old",
+        "new_path": "acme/new",
+        "old_provider_id": "synthetic-100",
+        "new_provider_id": "synthetic-100"
+      },
+      "expected": {
+        "keep_identity": true,
+        "record_alias_history": true
+      }
+    },
+    {
+      "id": "GIT-030",
+      "description": "旧 URL 被新仓库复用",
+      "input": {
+        "path": "acme/old",
+        "stored_provider_id": "synthetic-100",
+        "observed_provider_id": "synthetic-200"
+      },
+      "expected": {
+        "keep_identity": false,
+        "auto_merge_stored_code": false,
+        "error": "REPOSITORY_IDENTITY_CHANGED"
+      }
+    },
+    {
+      "id": "GIT-031",
+      "description": "路径越界与 symlink",
+      "input": {
+        "manifest_path": "../private/key",
+        "symlink_outside_workspace": true
+      },
+      "expected": {
+        "accept": false,
+        "error": "WORKSPACE_PATH_VIOLATION"
+      }
+    },
+    {
+      "id": "GIT-032",
+      "description": "checkpoint 发布后才能报告 saved",
+      "input": {
+        "blobs_uploaded": true,
+        "manifest_verified": false,
+        "metadata_published": false
+      },
+      "expected": {
+        "durability": "none",
+        "save_state": "saving",
+        "saved": false
+      }
+    }
+  ],
+  "wire_contract": "See docs/DOMAIN_CONTRACTS.md; resolution.status, remote_check_status, dirty_state, save_state, durability and durability_scope use shared enums."
+}

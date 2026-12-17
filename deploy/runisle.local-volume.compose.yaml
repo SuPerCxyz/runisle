@@ -1,0 +1,5 @@
+# For new installs only. A 4-line legacy state must preserve the original volume definition.
+volumes:
+  database:
+    labels:
+      io.runisle.state-sha256: "${RUNISLE_STATE_DIGEST:?}"

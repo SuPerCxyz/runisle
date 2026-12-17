@@ -1,0 +1,559 @@
+"""Opt-in private preview smoke test. Only use an isolated, empty E2B test team."""
+
+import argparse
+import contextlib
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone, timedelta
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import socketserver
+import ssl
+import subprocess
+import tempfile
+import threading
+import time
+from urllib.parse import urlencode
+from uuid import uuid4
+
+ROOT = Path(__file__).resolve().parents[1]
+IMAGE = json.loads((ROOT / "versions.lock.json").read_text())["deployment_tests"]["nginx_image"]
+TENANT = "preview-" + uuid4().hex
+EXEC = """
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import time
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args): pass
+    def do_GET(self):
+        for name in ('X-Access-Token','Cookie','Authorization','Origin','X-API-Key','E2b-Traffic-Access-Token'):
+            if self.headers.get(name):
+                self.send_error(403)
+                return
+        self.send_response(200)
+        self.send_header('Content-Type','text/plain')
+        self.send_header('Set-Cookie','must-not-pass=1')
+        self.end_headers()
+        self.wfile.write(('verified'+self.path).encode())
+        if self.path == '/finish.txt':
+            self.server.deadline=time.monotonic()+0.5
+server=HTTPServer(('0.0.0.0',8000), Handler)
+server.deadline=time.monotonic()+38
+server.timeout=0.1
+while time.monotonic() < server.deadline: server.handle_request()
+server.server_close()
+"""
+
+
+def run(*args, env=None, data=None, timeout=300):
+    result = subprocess.run(args, cwd=ROOT, env=env, input=data, capture_output=True, timeout=timeout)
+    if result.returncode:
+        name = args[2] if args[0] == "bash" else args[1]
+        raise RuntimeError(f"{args[0]} {name} failed with exit {result.returncode}")
+    return result.stdout.decode().strip()
+
+
+def local_port(host):
+    with socket.socket() as sock:
+        sock.bind((host, 0))
+        return sock.getsockname()[1]
+
+
+class Forward(socketserver.BaseRequestHandler):
+    def handle(self):
+        with socket.create_connection(("127.0.0.1", self.server.target), timeout=12) as upstream:
+            upstream.settimeout(100)
+
+            def pipe(src, dst):
+                try:
+                    while block := src.recv(65536):
+                        dst.sendall(block)
+                except OSError:
+                    pass
+                with contextlib.suppress(OSError):
+                    dst.shutdown(socket.SHUT_WR)
+
+            incoming = threading.Thread(target=pipe, args=(self.request, upstream), daemon=True)
+            incoming.start()
+            pipe(upstream, self.request)
+
+
+@contextlib.contextmanager
+def relay(folder, name, port):
+    with socketserver.ThreadingUnixStreamServer(str(folder / name), Forward) as server:
+        server.target = port
+        server.daemon_threads = True
+        server.handle_error = lambda *args: None
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield
+        finally:
+            server.shutdown()
+
+
+@contextlib.contextmanager
+def nginx(folder, config, network, mounts):
+    path = folder / ("nginx-" + uuid4().hex + ".conf")
+    path.write_text(
+        "pid /tmp/nginx.pid; error_log /dev/null crit; events { worker_connections 128; }\n"
+        "http { access_log off; client_body_temp_path /tmp/body; proxy_temp_path /tmp/proxy; "
+        "fastcgi_temp_path /tmp/fastcgi; uwsgi_temp_path /tmp/uwsgi; scgi_temp_path /tmp/scgi;\n"
+        + config
+        + "}\n"
+    )
+    volumes = ["-v", f"{path}:/etc/nginx/nginx.conf:ro"]
+    for source, target in mounts.items():
+        volumes.extend(["-v", f"{source}:{target}:ro"])
+    alias = [] if network == "host" else ["--network-alias", "embed-test"]
+    identity = run(
+        "docker",
+        "run",
+        "--pull",
+        "never",
+        "--rm",
+        "-d",
+        "--network",
+        network,
+        *alias,
+        "--user",
+        f"{os.geteuid()}:{os.getegid()}",
+        "--read-only",
+        "--tmpfs",
+        "/tmp",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        *volumes,
+        "--entrypoint",
+        "nginx",
+        IMAGE,
+        "-g",
+        "daemon off;",
+    )
+    try:
+        yield identity
+    finally:
+        if run("docker", "ps", "-q", "--filter", "id=" + identity):
+            run("docker", "stop", "--time", "2", identity)
+
+
+def await_ready(predicate, seconds=35):
+    until = time.monotonic() + seconds
+    while time.monotonic() < until:
+        try:
+            if predicate():
+                return
+        except (OSError, http.client.HTTPException):
+            pass
+        time.sleep(0.2)
+    raise RuntimeError("bounded wait expired")
+
+
+class TLS:
+    def __init__(self, addr, ca):
+        self.addr = addr
+        self.context = ssl.create_default_context(cafile=str(ca))
+        self.origin = "https://" + addr
+
+    def send(self, verb, path, *, headers=None, body=None):
+        conn = http.client.HTTPSConnection(self.addr, context=self.context, timeout=14)
+        try:
+            conn.request(verb, path, body, headers or {})
+            res = conn.getresponse()
+            return res.status, res.headers, res.read(1 << 20)
+        finally:
+            conn.close()
+
+    def api(self, token, method, path, status, data=None, key=None):
+        headers = {"Authorization": "Bearer " + token}
+        if method != "GET":
+            headers["Idempotency-Key"] = key or uuid4().hex
+        body = None
+        if data is not None:
+            body = json.dumps(data).encode()
+            headers["Content-Type"] = "application/json"
+        code, _, data = self.send(method, "/api/v1" + path, headers=headers, body=body)
+        result = json.loads(data)
+        if code != status:
+            tag = result.get("code", "UNEXPECTED")
+            safe = tag if re.fullmatch("[A-Z_]{1,64}", tag) else "UNEXPECTED"
+            raise RuntimeError(f"{method} expected HTTP {status}, got {code} {safe}")
+        return result
+
+
+def verify(console, preview, owner, other, ctl, root):
+    def api(method, path, status=200, body=None, key=None):
+        return console.api(owner, method, path, status, body, key)
+
+    def wait(op, success=True):
+        def done():
+            state = api("GET", "/operations/" + op["operation_id"])["state"]
+            if state in ("pending", "running", "cancel_requested"):
+                return False
+            if success and state != "succeeded":
+                raise RuntimeError("operation did not succeed")
+            return True
+
+        await_ready(done, 95)
+
+    issued = []
+    project = api("POST", "/projects", 201, {"name": "Preview deployment"})
+    expires = datetime.now(timezone.utc) + timedelta(minutes=3)
+    op = api(
+        "POST",
+        "/sandboxes",
+        202,
+        {
+            "project_id": project["project_id"],
+            "template_id": "preview-test",
+            "lifecycle_policy": {"hard_expires_at": expires.isoformat()},
+        },
+    )
+    box = "/sandboxes/" + op["resource_id"]
+    ports = box + "/port-mappings"
+    launched = None
+    try:
+        wait(op)
+        console.api(other, "GET", box, 404)
+        api("PUT", box + "/network", 200, {"network_policy_id": "isolated-preview"})
+        launched = api(
+            "POST",
+            box + "/exec",
+            202,
+            {
+                "executable": "/usr/bin/python3",
+                "args": ["-B", "-c", EXEC],
+                "working_dir": "/workspace",
+                "timeout_seconds": 85,
+            },
+        )
+        payload = {"guest_port": 8000, "protocol": "http", "access": "private", "ttl_seconds": 60}
+        exposure_key = "expose"
+
+        def expose():
+            try:
+                api("POST", ports, 201, payload, exposure_key)
+            except RuntimeError as exc:
+                if any(code in str(exc) for code in ("409", "502", "503")):
+                    return False
+                raise
+            return True
+
+        await_ready(expose, 15)
+        mapping = api("POST", ports, 201, payload, "expose")
+        mid = mapping["mapping_id"]
+        target = "/preview/" + mid
+        assert mapping["preview_uri"] == preview.origin + target
+        console.api(other, "POST", ports + "/" + mid + "/tickets", 404, {"path": "/"})
+
+        def ticket(path, key=None):
+            token = api("POST", ports + "/" + mid + "/tickets", 200, {"path": path}, key).get("ticket")
+            if token:
+                issued.append(token)
+            return token
+
+        def redeem(value, status, location=target, extra=None):
+            code, h, data = preview.send(
+                "POST",
+                location,
+                body=urlencode({"ticket": value}).encode(),
+                headers={
+                    "Origin": console.origin,
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    **(extra or {}),
+                },
+            )
+            assert code == status, f"preview expected {status}, got {code}"
+            if code == 200:
+                assert "no-store" in h["Cache-Control"] and h["Content-Security-Policy"].startswith("sandbox;")
+                assert "Set-Cookie" not in h
+            return data
+
+        def clocks():
+            state = api("GET", box + "/readiness")
+            return state["provider_end_at"], state["runtime_budget"]["last_activity_at"]
+
+        stamp = clocks()
+        first = ticket("/", "initial")
+        assert first and ticket("/", "initial") is None
+        redeem(first, 403, extra={"Cookie": "identity=denied"})
+        redeem(first, 403, extra={"Origin": "https://outside.example.test"})
+        redeem(first, 403, location=target.replace("port_", "%70ort_"))
+        assert redeem(first, 200) == b"verified/"
+        redeem(first, 403)
+        print("verified separate HTTPS origins, real worker GET, cookie and ticket replay denial", flush=True)
+        across = ticket("/assets/example.css")
+        ctl("compose", "restart", "api")
+        await_ready(lambda: console.send("GET", "/readyz")[0] == 204)
+        assert redeem(across, 200) == b"verified/assets/example.css"
+        assert stamp == clocks()
+        print(
+            "verified consumed-once ticket across API restart, static path and unchanged runtime clocks",
+            flush=True,
+        )
+        revoke = ticket("/")
+        api("DELETE", ports + "/" + mid)
+        redeem(revoke, 403)
+        mid = api("POST", ports, 201, payload)["mapping_id"]
+        target = "/preview/" + mid
+        if redeem(ticket("/finish.txt"), 200, target) != b"verified/finish.txt":
+            raise RuntimeError("failed to request controlled exit")
+        end = ticket("/")
+        wait(launched)
+        launched = None
+        redeem(end, 403, target)
+        assert not api("GET", ports)["items"]
+        print("verified revoked mappings, execution exit and zero active mappings", flush=True)
+        launched = api(
+            "POST",
+            box + "/exec",
+            202,
+            {
+                "executable": "/usr/bin/python3",
+                "args": ["-B", "-c", EXEC.replace("+38", "+32")],
+                "working_dir": "/workspace",
+                "timeout_seconds": 38,
+            },
+        )
+        exposure_key = "new-exposure"
+        await_ready(expose, 15)
+        mid = api("POST", ports, 201, payload, exposure_key)["mapping_id"]
+        target = "/preview/" + mid
+        assert redeem(ticket("/"), 200, target) == b"verified/"
+        stamp = clocks()
+        offline = ticket("/")
+        ctl("compose", "pause", "worker")
+        try:
+            redeem(offline, 403, target)
+        finally:
+            ctl("compose", "unpause", "worker")
+        assert redeem(ticket("/"), 200, target) == b"verified/"
+        cold = ticket("/")
+        ctl("compose", "stop", "worker")
+        assert not (root / "private/owner.sock").exists()
+        ctl("compose", "start", "worker")
+        await_ready((root / "private/owner.sock").is_socket)
+        redeem(cold, 403, target)
+        assert stamp == clocks()
+        wait(launched, False)
+        launched = None
+        print("verified denial during worker outage and after restart", flush=True)
+    finally:
+        if launched:
+            wait(launched, False)
+        wait(api("POST", box + "/kill", 202, {}))
+        wait(api("POST", box + "/reconcile", 202, {}))
+        assert api("GET", box)["state"] == "KILLED"
+        print("sandbox cleanup observed", flush=True)
+    return issued
+
+
+def bridge_config(port, name, remote):
+    return f"""
+    server {{
+        listen {port};
+        client_max_body_size 16m;
+        location / {{
+            proxy_pass http://unix:/bridge/{name}.sock;
+            proxy_set_header Host 127.0.0.1:{remote};
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_read_timeout 100s;
+            proxy_buffering off;
+            proxy_request_buffering off;
+        }}
+    }}
+    """
+
+
+def stack(args, tmp):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("RUNISLE_")}
+    state = tmp / "state"
+    build = json.loads(args.build.read_text())
+    key_file = args.key_file.absolute()
+    assert key_file.stat().st_mode & 0o077 == 0
+    api_key = key_file.read_text().strip()
+    assert api_key
+    embed = http.client.HTTPConnection("127.0.0.1", args.api_port, timeout=8)
+    try:
+        embed.request("GET", "/v2/sandboxes?limit=100", headers={"X-API-Key": api_key})
+        reply = embed.getresponse()
+        assert reply.status == 200 and json.loads(reply.read(65536)) == []
+    finally:
+        embed.close()
+
+    def ctl(action, *params):
+        return run("bash", "scripts/control-plane.sh", action, str(state), *params, env=env)
+
+    def admin(tenant):
+        path = Path(ctl("init-admin", tenant, "Preview Test", "Owner"))
+        return json.loads(path.read_text())["token"]
+
+    def cleanup():
+        if (state / "settings").is_file():
+            project = (state / "settings").read_text().splitlines()[0]
+            assert re.fullmatch("runisle-[0-9a-f]{16}", project)
+            ctl("compose", "down", "--volumes")
+            if run("docker", "image", "ls", "-q", project + ":local"):
+                run("docker", "image", "rm", project + ":local")
+            assert not run("docker", "ps", "-aq", "--filter", "label=com.docker.compose.project=" + project)
+            print("isolated stack removed", flush=True)
+
+    cert, key = tmp / "issuer.crt", tmp / "issuer.key"
+    run(
+        "openssl",
+        "req",
+        "-x509",
+        "-newkey",
+        "rsa:2048",
+        "-nodes",
+        "-days",
+        "1",
+        "-keyout",
+        key,
+        "-out",
+        cert,
+        "-subj",
+        "/CN=preview.example.test",
+        "-addext",
+        "subjectAltName=IP:127.0.0.1,IP:127.0.0.2",
+    )
+    try:
+        print("starting isolated Compose installation", flush=True)
+        ctl("up", str(local_port("127.0.0.1")))
+        assert not (state / "preview").exists()
+        project = (state / "settings").read_text().splitlines()[0]
+        owner, other = admin(TENANT), admin("foreign")
+        network = project + "_default"
+        assert run("docker", "network", "inspect", "-f", "{{len .Containers}}", network) == "3"
+        bridge = tmp / "relay"
+        bridge.mkdir(0o700)
+        console = TLS("127.0.0.1:" + str(local_port("127.0.0.1")), cert)
+        preview = TLS("127.0.0.2:" + str(local_port("127.0.0.2")), cert)
+        proxy = bridge_config(31000, "api", 3000) + bridge_config(31002, "proxy", 3002)
+        with (
+            relay(bridge, "api.sock", args.api_port),
+            relay(bridge, "proxy.sock", args.proxy_port),
+            nginx(tmp, proxy, network, {bridge: "/bridge"}) as bridge_id,
+        ):
+            env.update(
+                RUNISLE_CONSOLE_ORIGIN=console.origin,
+                RUNISLE_PREVIEW_ORIGIN=preview.origin,
+                RUNISLE_E2B_API_ORIGIN="http://embed-test:31000",
+                RUNISLE_E2B_PROXY_ORIGIN="http://embed-test:31002",
+                RUNISLE_E2B_API_KEY_FILE=str(key_file),
+                RUNISLE_E2B_GUEST_USER=build["guest_user"],
+                RUNISLE_E2B_TENANT=TENANT,
+                RUNISLE_E2B_TEAM_ID=args.team_id,
+                RUNISLE_E2B_INSTANCE="test-preview",
+                RUNISLE_E2B_TEMPLATE_REVISION="preview-test",
+                RUNISLE_E2B_BUILD_REF=build["build_ref"],
+                RUNISLE_E2B_BUILD_MARKER_SHA256=build["marker_sha256"],
+                RUNISLE_E2B_WORKSPACE_HELPER_SHA256=build["workspace_helper_sha256"],
+            )
+            print("enabling isolated E2B runtime, checking worker and gateway sockets", flush=True)
+            ctl("up")
+            root = state / "preview"
+            auth = root / "auth/delegation"
+            for path in (root / "private/owner.sock", root / "public/gateway.sock"):
+                await_ready(path.is_socket)
+                assert path.stat().st_mode & 0o777 == 0o600
+            assert auth.stat().st_mode & 0o777 == 0o600
+            backend = ctl("compose", "port", "api", "8080")
+            assert re.fullmatch(r"127\.0\.0\.1:\d+", backend)
+            common = (ROOT / "deploy/runisle.nginx.conf.example").read_text()
+            gateway = (ROOT / "deploy/runisle.preview.nginx.conf.example").read_text()
+            common = common.replace("127.0.0.1:8080", backend).replace("listen 443", "listen " + console.addr)
+            gateway = gateway.replace("listen 443", "listen " + preview.addr).replace(
+                "tls/preview.", "tls/runisle."
+            )
+            bindings = {
+                root / "public": "/run/runisle-public",
+                cert: "/etc/nginx/tls/runisle.crt",
+                key: "/etc/nginx/tls/runisle.key",
+            }
+            with nginx(tmp, common + gateway, "host", bindings):
+                await_ready(lambda: console.send("GET", "/readyz")[0] == 204)
+                print("TLS endpoints ready, creating short-lived private sandbox", flush=True)
+                issued = verify(console, preview, owner, other, ctl, root)
+            logs = ctl("compose", "logs", "--no-color", "api", "worker")
+            private = [owner, other, api_key, auth.read_text().strip(), *issued]
+            assert all(secret not in logs for secret in private)
+            backup = tmp / "backup"
+            ctl("backup", str(backup))
+            decoded = run(
+                "bash",
+                "scripts/control-plane.sh",
+                "compose",
+                str(state),
+                "exec",
+                "-T",
+                "db",
+                "pg_restore",
+                "--file=-",
+                env=env,
+                data=(backup / "database.dump").read_bytes(),
+            )
+            assert all(
+                secret not in decoded and secret.encode() not in (backup / "objects.tar").read_bytes()
+                for secret in private
+            )
+            print(
+                "verified test credentials, tickets and delegation key absent from logs and backup", flush=True
+            )
+            ctl("compose", "stop", "api", "worker")
+            assert not (root / "private/owner.sock").exists() and not (root / "public/gateway.sock").exists()
+            prior = state
+            connected = None
+            try:
+                state = tmp / "restored"
+                with ThreadPoolExecutor(max_workers=1) as jobs:
+                    restoring = jobs.submit(ctl, "restore", str(backup), str(local_port("127.0.0.1")))
+                    await_ready(lambda: (state / "settings").is_file() or restoring.done())
+                    if restoring.done():
+                        restoring.result()
+                    restored = (state / "settings").read_text().splitlines()[0]
+                    assert re.fullmatch("runisle-[0-9a-f]{16}", restored) and restored != project
+                    restored_net = restored + "_default"
+                    labels = "label=com.docker.compose.project=" + restored
+                    await_ready(
+                        lambda: (
+                            run("docker", "network", "ls", "--filter", labels, "--format", "{{.Name}}")
+                            == restored_net
+                        )
+                    )
+                    run("docker", "network", "connect", "--alias", "embed-test", restored_net, bridge_id)
+                    connected = restored_net
+                    restoring.result()
+                assert (state / "preview/auth/delegation").read_bytes() != auth.read_bytes()
+                await_ready((state / "preview/private/owner.sock").is_socket)
+                await_ready((state / "preview/public/gateway.sock").is_socket)
+                print("verified fresh delegation key and sockets on restore", flush=True)
+            finally:
+                try:
+                    if connected:
+                        run("docker", "network", "disconnect", connected, bridge_id)
+                    cleanup()
+                finally:
+                    state = prior
+    finally:
+        cleanup()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--isolated-embed", action="store_true", required=True)
+    parser.add_argument("--key-file", type=Path, required=True)
+    parser.add_argument("--build", type=Path, required=True)
+    parser.add_argument("--team-id", required=True)
+    parser.add_argument("--api-port", type=int, required=True)
+    parser.add_argument("--proxy-port", type=int, required=True)
+    options = parser.parse_args()
+    if not __debug__ or os.geteuid() == 0:
+        parser.error("run as a non-root service account with Python assertions enabled")
+    os.umask(0o077)
+    with tempfile.TemporaryDirectory(prefix="rpv-") as directory:
+        stack(options, Path(directory))

@@ -1,0 +1,88 @@
+> **本功能已在 V4 停用。** 本文仅作为 V3 升级识别资料，请勿执行旧配置。升级前请先移除预览域监听器、反向代理和旧参数，参阅 [V4 源码与部署边界](V4_TRIAL.md)。
+
+# 私有 HTTP 预览
+
+## 直接部署
+
+服务默认关闭预览监听器。单独设置三个环境变量后启动 `runisle serve`。公共部署使用两个互不嵌套的独立 HTTPS 主机，建议使用不同的可注册域名。仅本机开发可使用不同的数字回环地址。
+
+```sh
+export RUNISLE_CONSOLE_ORIGIN=https://console.example.test
+export RUNISLE_PREVIEW_ORIGIN=https://preview.example.net
+export RUNISLE_PREVIEW_LISTEN=127.0.0.1:8091
+./runisle serve
+```
+
+将控制面现有站点与预览虚拟主机分开。预览虚拟主机只把 `/preview/` 转给上述回环端口，保留原始 Host 和 Origin，禁止认证头和 Cookie 进入 Guest，不记录请求体、表单或凭证。控制面的浏览器场景要求允许向预览源提交表单。不要把预览主机路由到 API、MCP 或单页应用。反向代理可采用以下 Nginx 片段，证书由部署方单独配置。
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name preview.example.net;
+    ssl_certificate /etc/nginx/tls/preview.crt;
+    ssl_certificate_key /etc/nginx/tls/preview.key;
+    client_max_body_size 256;
+    access_log off;
+    location ^~ /preview/ {
+        if ($request_uri !~ "^/preview/port_[a-zA-Z0-9_-]+$") { return 403; }
+        if ($http_authorization != "") { return 403; }
+        if ($http_cookie != "") { return 403; }
+        proxy_pass http://127.0.0.1:8091;
+        proxy_set_header Host $http_host;
+        proxy_set_header Origin $http_origin;
+        proxy_cache off;
+        proxy_redirect off;
+    }
+    location / { return 404; }
+}
+```
+
+单机开发可对应使用 `http://127.0.0.1:8080`、`http://127.0.0.2:8091`、`127.0.0.2:8091`。不同端口的同一主机不符合隔离要求。数据库自动应用 `0039_sandbox_network.sql`。Native 需要重新构建并固定支持网络核验的 Guest Agent 及 Host。E2B 的私有流量凭据仅由创建或显式连接时的响应获得，保存在负责该操作的进程内存。直接部署时，API 与执行任务需要同一进程，分离的 API 和 worker 使用下述配置。
+
+## 单 worker 的 E2B Compose 部署
+
+先按 [部署手册](DEPLOYMENT.md) 固定当前团队、实例、密钥文件、模板和网关地址。保留上述 E2B 变量，然后为该状态目录启用两个 HTTPS 源。预览域应与管理域分属独立站点，禁止跨域共享 Cookie。不要设置 `RUNISLE_PREVIEW_LISTEN`，脚本会选择专用 Unix 套接字。
+
+```sh
+export RUNISLE_CONSOLE_ORIGIN=https://console.example.test
+export RUNISLE_PREVIEW_ORIGIN=https://preview.example.net
+bash scripts/control-plane.sh up ../runisle-state
+```
+
+- 首次显式启用时，脚本创建 `STATE/preview` 及三个独占目录。共享服务 UID 和 GID 必须与部署设置一致且 UID 非零。各目录权限为 0700，套接字和密钥为 0600。Linux 需要支持 openat2、Unix 对端身份和目录锁。
+- 将 `STATE/preview/public` 单独只读挂载到受控反代的 `/run/runisle-public`，只在该服务 UID/GID 下接入 `gateway.sock`。按 [独立预览站点示例](../deploy/runisle.preview.nginx.conf.example) 设置真实域名和证书。控制台使用 [控制台站点示例](../deploy/runisle.nginx.conf.example)。不要将整个状态目录、`private` 或 `auth` 交给反代。两个域均禁用请求体和凭证日志。外部用户无法直接访问 worker。
+- worker 只在 `private/owner.sock` 接受控制面委托。API 和 worker 共用单独生成的 256 位 `auth/delegation`，无需额外的团队凭据。每个连接先由 worker 签发随机质询，使用分方向的加密校验和请求摘要绑定，最多允许 5 秒内的一次 GET。双方按用户、租户、密钥标识、项目、沙箱代次、执行和映射复核权限。预览票据与 E2B 的流量凭据都不会经此通道传递。
+- 只有 `public` 的同 UID 进程不能代替 worker。宿主 root、Docker 管理者或能够读取委托密钥的受信任服务账号失陷，超出这条通道的保护范围。仅支持单个持有凭据的 worker 和同一 Linux 主机。不要横向复制 worker、跨主机转发套接字或把反代接入其他部署的目录。
+
+### 重启、备份和轮换
+
+1. 预览读取不自动连接、唤醒或改变运行预算。API 正常重启不影响 worker 的私有凭据。票据最多存活 20 秒，重复提交或另发新票据会使前一张失效。能通过校验的请求最多读取一次，失败后重新签发票据。
+2. worker 重启时内存中的 E2B 凭据消失。缺少权限时映射探测返回 `PREVIEW_AUTH_UNAVAILABLE`，浏览器兑换返回 403。重启后需要重新进行业务授权并发起新的实例创建或受支持的显式连接，重新运行应用并创建映射。单独重发票据无法恢复流量权限。备份会停止并重启 worker，请先保存工作并停止预览。
+3. 使用 `scripts/control-plane.sh` 的离线备份不包含委托密钥、Unix 套接字或 E2B 团队密钥。恢复时保持原有 E2B 身份与地址可达，重新提供密钥文件，在全新状态目录运行带上述变量的 `restore`。恢复栈自动生成独立密钥。停止原部署、核对新域名及套接字，再切换反代挂载。不要让两个恢复栈并发写入同一批来宾。
+4. 主动轮换前停止反代、API、worker 和使用此部署的 stdio 进程。使用运维密钥管理工具在受控目录生成新的 32 字节密码学随机值，编码为 64 个小写十六进制字符，设置原有 UID/GID 和 0600，以单链接普通文件原子替换 `auth/delegation`，再同步启动各进程。运行中密钥变化会拒绝读取，脚本不会自动覆盖已有密钥或放宽权限。
+5. 正常停止会释放本进程创建的套接字。异常退出后如果启动报告路径冲突，核对状态目录、所有者、服务和监听情况，在确认所有旧进程已关闭后由管理员隔离遗留条目。脚本会拒绝不安全条目。若密钥损坏，先停服并按上一步轮换。
+
+[实机证据和复验步骤](../reports/e2b-preview-worker.md)
+
+## 操作
+
+1. 登录后打开“网络策略”或沙箱详情中的“管理网络与端口”。选中运行中的沙箱。管理员可将默认的 `isolated` 切换到 `isolated-preview`。两者都保留对外隔离与非公开入口，后者额外允许受控的私有预览。策略更新递增代次并立即撤销旧映射。
+2. 使用同一密钥在该沙箱运行 HTTP 服务，例如使用 `sandbox_exec` 执行 `python3 -m http.server 8000 --bind 0.0.0.0`。只在专门的测试目录使用这个示例，避免服务列出工作区中不应预览的内容。服务应在前台持续运行。
+3. 打开“端口预览”，选择端口，设定 1 到 3600 秒的有效期。平台先验证当前执行和实际首页。允许的 HTTP 端口为 3000、4173、5173、8000、8080、8888。映射最晚在密钥、沙箱或执行到期时失效。预览不刷新空闲时间，不恢复暂停实例。
+4. 默认打开 `/`，也可指定单个静态资源，如 `/assets/main.css` 或 `/images/example.png`。只允许规范路径和受限文件类型，拒绝查询、跳转、目录穿越、脚本和所有非 200 响应。每次请求最多 512 KiB，页面禁止脚本、嵌套、表单和子资源外连。动态 SPA、WebSocket、Guest HTTPS 与 TCP 透传、公共访问尚未开放。
+5. 在页面点击“撤销预览”，或关闭预览策略。结束执行、沙箱变更实例或进入非运行状态也会撤销映射。恢复后需重新创建。已返回到浏览器的页面内容无法远程收回。
+
+## 接口
+
+| 方法和路径 | MCP 工具 | 说明 |
+|---|---|---|
+| GET /api/v1/sandboxes/{id}/network | sandbox_network_get | 实时核验网络策略 |
+| PUT /api/v1/sandboxes/{id}/network | sandbox_network_policy_set | 管理员提交 network_policy_id，返回已持久化操作 |
+| POST /api/v1/sandboxes/{id}/port-mappings | sandbox_port_expose | 提交 guest_port、protocol=http、access=private 或 authenticated，可选 ttl_seconds，默认 300 |
+| GET /api/v1/sandboxes/{id}/port-mappings | sandbox_port_list | 按用户和密钥列举有效映射，支持 limit 与 cursor |
+| DELETE /api/v1/sandboxes/{id}/port-mappings/{mapping} | sandbox_port_revoke | 无请求体，立即撤销 |
+| POST /api/v1/sandboxes/{id}/port-mappings/{mapping}/tickets | 浏览器授权 | 提交 path，返回短票和受控地址 |
+
+管理请求均需现有 API 认证。变更带 `Idempotency-Key`，网络策略和端口变更还支持以沙箱版本设置 `If-Match`。票据只在首次响应出现，重放仅返回元数据。再次签发时上张票据失效。票据不进入 URL、审计、操作载荷和 MCP 输出。控制台通过 `application/x-www-form-urlencoded` POST 表单将 `ticket` 交给预览 URI，携带原控制台的 Origin。网关禁止认证头和 Cookie，不接受任意目标 URL。持票者在 20 秒内可读取授权路径一次，按敏感凭据保管。拒绝时统一返回 403。
+
+Native 使用已有 Unix 套接字和 Vsock 传递有界请求，只在 Guest 内连接其 IPv4 回环口。Guest 还核验实际网卡集合只含回环接口。E2B 使用创建者标记、当前运行状态、私有流量策略和 envd 执行标签复核，GET 不传入 API Key、envd 凭据或浏览器头。E2B 校验的是 Provider 返回的隔离配置，尚未独立证明自定义 DNS、IPv6 和任意出口规则。

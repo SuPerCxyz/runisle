@@ -1,0 +1,1413 @@
+{
+  "artifact_type": "specification_package_validation_only",
+  "product_runtime_tests": "not_run_no_product_implementation_in_this_package",
+  "checks": 351,
+  "passed": 351,
+  "failed": 0,
+  "results": [
+    {
+      "name": "MCP tool names unique",
+      "result": "passed"
+    },
+    {
+      "name": "MCP count is derived and equals 152",
+      "result": "passed"
+    },
+    {
+      "name": "Retired Guest ingress and raw-image tools absent",
+      "result": "passed"
+    },
+    {
+      "name": "No plaintext secret retrieval tool",
+      "result": "passed"
+    },
+    {
+      "name": "Default HTTP MCP",
+      "result": "passed"
+    },
+    {
+      "name": "ImageRecipe schema meta-validation",
+      "result": "passed"
+    },
+    {
+      "name": "ImageRecipe local references",
+      "result": "passed"
+    },
+    {
+      "name": "EnvironmentInjectionProfile schema meta-validation",
+      "result": "passed"
+    },
+    {
+      "name": "EnvironmentInjectionProfile local references",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_create inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_create outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_start inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_start outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pause inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pause outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_resume inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_resume outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_stop inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_stop outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_kill inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_kill outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_reboot inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_reboot outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_destroy inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_destroy outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_extend_ttl inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_extend_ttl outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_set_lifecycle_policy inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_set_lifecycle_policy outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_start inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_start outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_cancel inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_cancel outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_process_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_process_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_process_kill inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_process_kill outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_open inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_open outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_write inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_write outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_resize inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_resize outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_close inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_close outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_list_files inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_list_files outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_read_file inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_read_file outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_write_file inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_write_file outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_upload_file inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_upload_file outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_download_file inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_download_file outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_mkdir inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_mkdir outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_delete_file inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_delete_file outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_watch_directory inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_watch_directory outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_snapshot_create inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_snapshot_create outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_snapshot_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_snapshot_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_snapshot_restore inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_snapshot_restore outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_fork inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_fork outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_create inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_create outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_attach inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_attach outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_detach inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_detach outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_delete inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "volume_delete outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_network_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_network_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_network_policy_set inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_network_policy_set outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_metrics_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_metrics_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_logs_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_logs_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_events_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_events_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_operation_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_operation_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_health_check inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_health_check outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_hibernate inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_hibernate outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_unhibernate inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_unhibernate outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_create inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_create outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_import inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_import outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_resolve inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_resolve outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_archive inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_archive outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_delete inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_delete outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "repository_probe inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "repository_probe outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "repository_sync_plan inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "repository_sync_plan outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "repository_sync_apply inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "repository_sync_apply outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "repository_push inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "repository_push outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_open inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_open outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_bind_project inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_bind_project outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_unbind_project inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "session_unbind_project outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_prepare inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_prepare outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_attach inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_attach outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_detach inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_detach outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_status inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_status outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_diff inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_diff outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_checkpoint inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_checkpoint outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_restore inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_restore outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_export inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_export outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_commit inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_commit outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_merge_plan inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_merge_plan outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_merge_apply inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "workspace_merge_apply outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_task_create inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_task_create outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_task_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_task_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_task_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_task_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_task_cancel inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_task_cancel outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_run_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "agent_run_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_index_build inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_index_build outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_knowledge_search inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_knowledge_search outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_knowledge_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_knowledge_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_index_delete inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_index_delete outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "operation_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "operation_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "operation_cancel inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "operation_cancel outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "debug_session_start inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "debug_session_start outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "debug_session_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "debug_session_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "debug_session_action inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "debug_session_action outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "debug_session_stop inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "debug_session_stop outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_catalog_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_catalog_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_catalog_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_catalog_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_catalog_set_status inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_catalog_set_status outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_start inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_start outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "runtime_provider_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "runtime_provider_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "runtime_provider_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "runtime_provider_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_create inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_create outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_update inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_update outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_archive inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_profile_archive outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_environment_bind inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_environment_bind outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_environment_unbind inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_environment_unbind outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_environment_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_environment_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_environment_history inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_environment_history outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_analyze inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_analyze outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_resolve inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_resolve outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_plan_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "environment_plan_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_identity_bind inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "project_identity_bind outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_create inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_create outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_update inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_update outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_archive inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_target_archive outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_create inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_create outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_update inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_update outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_archive inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_plan_archive outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_matrix_preview inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_matrix_preview outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_run_start inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_run_start outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_run_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_run_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_run_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_run_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_run_cancel inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_run_cancel outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_artifact_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "test_artifact_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "template_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "template_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "template_inspect inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "template_inspect outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_validate inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_validate outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_create inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_create outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_update inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_update outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_recipe_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_search inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_search outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_versions inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_versions outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_logs inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_logs outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_cancel inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "image_build_cancel outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "injection_profile_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "injection_profile_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "injection_profile_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "injection_profile_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_environment_list inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_environment_list outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_environment_bind inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_environment_bind outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_environment_unbind inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_environment_unbind outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_environment_refresh inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_environment_refresh outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_read inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_read outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_write_stdin inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_write_stdin outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_signal inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_exec_signal outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_read inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_pty_read outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_console_read inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "sandbox_console_read outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "artifact_get inputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "artifact_get outputSchema",
+      "result": "passed"
+    },
+    {
+      "name": "ImageRecipe YAML positive",
+      "result": "passed"
+    },
+    {
+      "name": "Injection YAML positive",
+      "result": "passed"
+    },
+    {
+      "name": "Recipe MCP embedded schema positive",
+      "result": "passed"
+    },
+    {
+      "name": "Build immutable revision positive",
+      "result": "passed"
+    },
+    {
+      "name": "Sandbox image and injection refs positive",
+      "result": "passed"
+    },
+    {
+      "name": "Recipe rejects arbitrary base URL",
+      "result": "passed"
+    },
+    {
+      "name": "Recipe rejects user-image inheritance",
+      "result": "passed"
+    },
+    {
+      "name": "Recipe rejects runtime override",
+      "result": "passed"
+    },
+    {
+      "name": "Recipe rejects architecture override",
+      "result": "passed"
+    },
+    {
+      "name": "Template digest required",
+      "result": "passed"
+    },
+    {
+      "name": "Template revision required",
+      "result": "passed"
+    },
+    {
+      "name": "Recipe rejects unknown top-level field",
+      "result": "passed"
+    },
+    {
+      "name": "Secret environment rejects plaintext value",
+      "result": "passed"
+    },
+    {
+      "name": "Pinned Secret version required",
+      "result": "passed"
+    },
+    {
+      "name": "Secret file rejects persistent path",
+      "result": "passed"
+    },
+    {
+      "name": "Secret file rejects wide permissions",
+      "result": "passed"
+    },
+    {
+      "name": "SSH cannot disable host identity validation",
+      "result": "passed"
+    },
+    {
+      "name": "Required injection cannot silently skip READY gate",
+      "result": "passed"
+    },
+    {
+      "name": "MCP rejects external image_url",
+      "result": "passed"
+    },
+    {
+      "name": "MCP rejects simultaneous old and new image source",
+      "result": "passed"
+    },
+    {
+      "name": "Build rejects raw recipe artifact bypass",
+      "result": "passed"
+    },
+    {
+      "name": "MCP rejects forged tenant input on new recipe",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown AGENTS.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown README.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown RunIsle_V3_to_V4_Incremental_Prompt.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown RunIsle_V4_Master_Prompt.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown docs/ACCEPTANCE.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown docs/ARCHITECTURE.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown docs/DATA_MODEL.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown docs/DEPLOYMENT_STORAGE_AND_RUNTIME.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown docs/IMAGE_FACTORY_AND_SECRETS.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown docs/MCP_TOOL_CATALOG.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown docs/REQUIREMENTS_TRACEABILITY.md",
+      "result": "passed"
+    },
+    {
+      "name": "Markdown docs/TECHNICAL_REFERENCES.md",
+      "result": "passed"
+    },
+    {
+      "name": "Master includes every active MCP tool",
+      "result": "passed"
+    },
+    {
+      "name": "Master has 33 numbered sections",
+      "result": "passed"
+    },
+    {
+      "name": "Incremental prompt exists and is substantial",
+      "result": "passed"
+    },
+    {
+      "name": "Traceability contains baseline and revised requirements",
+      "result": "passed"
+    }
+  ]
+}

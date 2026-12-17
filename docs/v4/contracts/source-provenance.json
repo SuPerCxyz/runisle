@@ -1,0 +1,35 @@
+{
+  "version": "4.0",
+  "requirements_cutoff": "2026-12-13",
+  "timezone": "Asia/Shanghai",
+  "baseline": "MicroVM Studio V3",
+  "sources": [
+    {
+      "name": "MicroVM_Studio_Master_Prompt.md",
+      "size_bytes": 50278,
+      "sha256": "8ab60430f7caf79b3733a3d6f1e169a5c111fe4e3f0ec3c3616095a6950a3dff"
+    },
+    {
+      "name": "MicroVM_Studio_Full_Development_Package.zip",
+      "size_bytes": 398413,
+      "sha256": "c1c7ffd13002acd17aecaf2bb34f6252b45a2e68a51cac6ad9c1cff8018fc07e"
+    }
+  ],
+  "original_package_entry_count": 40,
+  "original_mcp_tool_count": 132,
+  "current_user_constraints": [
+    "VM sandbox",
+    "native HTTP MCP",
+    "standalone plus cluster",
+    "standalone local storage without external dependency",
+    "uniform active workspace storage backend",
+    "no Guest inbound/SSH Server/port exposure",
+    "Web-managed credentials injected at VM start",
+    "standardized image recipe",
+    "Admin-only base templates"
+  ],
+  "excluded_unrelated_history": [
+    "另一独立的无Agent多节点KVM管理平台，不将其SSH/无调度要求带入RunIsle。"
+  ],
+  "artifact_type": "requirements_and_contracts_not_product_implementation"
+}

@@ -1,0 +1,31 @@
+--- PASS: TestPreviewOrigins (0.00s)
+--- PASS: TestRetiredIngressNeverDispatches (0.00s)
+--- PASS: TestPostgresGuestIngressUpgrade (0.02s)
+--- PASS: TestNativeRetiredRoutes (0.00s)
+--- PASS: TestRegisteredToolCoverage (0.71s)
+--- PASS: TestPostgresEnvironmentDirectoryExecutionAndRevocation (2.87s)
+--- PASS: TestPostgresImageBuildRESTMCP (1.92s)
+    mcp_integration_test.go:234: wanted 79 discoverable tools, got 80
+    mcp_integration_test.go:234: wanted 79 discoverable tools, got 80
+    mcp_integration_test.go:234: wanted 79 discoverable tools, got 80
+    mcp_integration_test.go:234: wanted 79 discoverable tools, got 80
+--- FAIL: TestPostgresMCPTransports (2.67s)
+--- PASS: TestPostgresMCPAuthorization (1.73s)
+    mcp_integration_test.go:587: wanted 93 discoverable tools, got 94
+--- FAIL: TestPostgresMCPSharedOperations (0.83s)
+    mcp_matrix_integration_test.go:99: catalogue=152 visible=80 guarded=72
+    mcp_matrix_integration_test.go:99: catalogue=152 visible=43 guarded=109
+    mcp_matrix_integration_test.go:99: catalogue=152 visible=80 guarded=72
+    mcp_matrix_integration_test.go:99: catalogue=152 visible=43 guarded=109
+    mcp_matrix_integration_test.go:99: catalogue=152 visible=80 guarded=72
+    mcp_matrix_integration_test.go:99: catalogue=152 visible=43 guarded=109
+    mcp_matrix_integration_test.go:99: catalogue=152 visible=80 guarded=72
+    mcp_matrix_integration_test.go:99: catalogue=152 visible=43 guarded=109
+--- PASS: TestPostgresMCPContractMatrix (5.85s)
+--- PASS: TestPostgresNativeBrowserGuard (6.15s)
+--- FAIL: TestPostgresRetiredBrowserTopology (0.78s)
+--- PASS: TestPostgresPreviewRetirement (1.15s)
+--- PASS: TestPostgresMCPTransports (2.84s)
+--- PASS: TestPostgresMCPSharedOperations (2.12s)
+--- PASS: TestPostgresRetiredBrowserTopology (0.89s)
+ok  	runisle/internal/httpapi	5.871s

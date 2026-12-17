@@ -1,0 +1,2907 @@
+{
+  "kind": "synthetic_contract_examples_not_execution_log",
+  "description": "目标站点、ID、hash均为合成fixture。正例只表示schema可接受，负例只验证结构拒绝；不代表部署、能力或测试已通过。",
+  "preconditions": [
+    "必须先完成provider接入和目标访问授权，示例runtime/template IDs由真实响应替换。",
+    "示例profile IDs表示有权限的已建立修订，不能直接照抄为现存资源；真实镜像/runner包必须匹配suite lockfile。",
+    "此flow先在空项目工作区写入测试资产、保存checkpoint并登记suite。所有后续合成ID均表示前一步实际响应中的ID；accepted必须轮询到实际成功，不能把这些示例视为已执行日志。"
+  ],
+  "steps": [
+    {
+      "tool": "runtime_provider_list",
+      "arguments": {}
+    },
+    {
+      "tool": "image_catalog_list",
+      "arguments": {
+        "catalog_status": "enabled",
+        "runtime_instance_id": "runtime-local"
+      }
+    },
+    {
+      "tool": "environment_profile_create",
+      "arguments": {
+        "name": "Go + Node development",
+        "spec": {
+          "selection": {
+            "mode": "pinned_template",
+            "template_revision_id": "tplrev-go-node-001"
+          },
+          "runtime_instance_ids": [
+            "runtime-local"
+          ],
+          "platform": {
+            "os": "linux",
+            "architecture": "amd64"
+          },
+          "tool_requirements": [
+            {
+              "name": "go",
+              "version_constraint": ">=1.24 <1.25",
+              "required": true,
+              "purpose": "compiler"
+            },
+            {
+              "name": "node",
+              "version_constraint": ">=22 <23",
+              "required": true,
+              "purpose": "runtime"
+            }
+          ],
+          "required_capabilities": [
+            "guest_exec",
+            "persistent_workspace"
+          ],
+          "secret_refs": [],
+          "resource_limits": {
+            "vcpu": 2,
+            "memory_mb": 2048
+          },
+          "package_install_policy": "locked",
+          "fallback_policy": "none"
+        },
+        "idempotency_key": "profile-create-001"
+      }
+    },
+    {
+      "tool": "project_create",
+      "arguments": {
+        "name": "External application E2E",
+        "project_kind": "target_only",
+        "idempotency_key": "project-create-target-001"
+      }
+    },
+    {
+      "tool": "session_open",
+      "uses": "project_create返回的空项目manifest；后续sb-suite/ws-suite来自本调用实际ready结果",
+      "arguments": {
+        "client_namespace": "registered-qa",
+        "external_session_ref": "qa-suite-bootstrap",
+        "explicit_project_id": "prj-target",
+        "project_kind": "target_only",
+        "resume_mode": "new_from_saved_revision",
+        "baseline": {
+          "empty_project_manifest_id": "empty-manifest-001"
+        },
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "e2e",
+          "role": "test_runner"
+        },
+        "environment_request": {
+          "mode": "profile",
+          "profile_id": "profile-browser",
+          "profile_revision_id": "profrev-browser-001"
+        },
+        "idempotency_key": "open-suite-bootstrap"
+      }
+    },
+    {
+      "tool": "sandbox_write_file",
+      "arguments": {
+        "sandbox_id": "sb-suite",
+        "path": "tests/package.json",
+        "content": "{\"private\":true,\"devDependencies\":{\"@playwright/test\":\"1.56.1\"}}\n",
+        "encoding": "utf8",
+        "expected_sha256": null,
+        "idempotency_key": "write-suite-package"
+      }
+    },
+    {
+      "tool": "sandbox_write_file",
+      "arguments": {
+        "sandbox_id": "sb-suite",
+        "path": "tests/smoke.spec.ts",
+        "content": "import { test, expect } from '@playwright/test';\ntest('staging smoke', async ({ page }) => { await page.goto(process.env.BASE_URL!); await expect(page.locator('body')).toBeVisible(); });\n",
+        "encoding": "utf8",
+        "expected_sha256": null,
+        "idempotency_key": "write-suite-test"
+      }
+    },
+    {
+      "tool": "sandbox_exec",
+      "arguments": {
+        "sandbox_id": "sb-suite",
+        "executable": "npm",
+        "args": [
+          "install",
+          "--package-lock-only",
+          "--ignore-scripts"
+        ],
+        "working_dir": "/workspace/tests",
+        "timeout_seconds": 120,
+        "idempotency_key": "generate-suite-lock"
+      }
+    },
+    {
+      "tool": "workspace_checkpoint",
+      "arguments": {
+        "workspace_id": "ws-suite",
+        "include_untracked": true,
+        "target_durability": "replicated",
+        "expected_version": 3,
+        "idempotency_key": "save-new-suite"
+      }
+    },
+    {
+      "tool": "operation_get",
+      "uses": "workspace_checkpoint返回的operation_id；必须读取成功后的result_checkpoint.checkpoint_id",
+      "arguments": {
+        "operation_id": "op-save-new-suite"
+      }
+    },
+    {
+      "tool": "project_identity_bind",
+      "arguments": {
+        "project_id": "prj-target",
+        "identity": {
+          "kind": "external_application",
+          "issuer": "registered-qa",
+          "credential_free_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "proof_ref": "proof-app-ownership"
+        },
+        "expected_version": 1,
+        "idempotency_key": "bind-identity-001"
+      }
+    },
+    {
+      "tool": "project_import",
+      "uses": "前一步已完成checkpoint；结果suite-e2e/suiterev-001/prjmanifest-suite-001均读取真实result_source_import",
+      "arguments": {
+        "project_id": "prj-target",
+        "project_kind": "target_only",
+        "source_type": "workspace_checkpoint",
+        "checkpoint_id": "checkpoint-suite-001",
+        "suite_registration": {
+          "name": "Staging smoke suite"
+        },
+        "expected_version": 2,
+        "idempotency_key": "import-suite-001"
+      }
+    },
+    {
+      "tool": "operation_get",
+      "uses": "project_import返回的operation_id；成功后取得result_source_import，不能用猜测的suite revision继续",
+      "arguments": {
+        "operation_id": "op-import-suite-001"
+      }
+    },
+    {
+      "tool": "test_target_create",
+      "arguments": {
+        "project_id": "prj-target",
+        "name": "Owned staging app",
+        "spec": {
+          "kind": "external_url",
+          "base_url": "https://app.example.test",
+          "allowed_origins": [
+            "https://app.example.test"
+          ],
+          "credential_secret_refs": [
+            "secret-test-account"
+          ],
+          "network_policy_id": "net-approved-test-target",
+          "ownership_proof_ref": "proof-app-ownership"
+        },
+        "idempotency_key": "target-create-001"
+      }
+    },
+    {
+      "tool": "project_environment_bind",
+      "arguments": {
+        "project_id": "prj-target",
+        "scope": {
+          "kind": "project"
+        },
+        "task_kind": "e2e",
+        "role": "test_runner",
+        "target_id": "target-app",
+        "profile_id": "profile-browser",
+        "profile_revision_id": "profrev-browser-001",
+        "policy": {
+          "selection": "pinned_revision",
+          "fallback": "none",
+          "revalidate_on_dependency_change": true
+        },
+        "expected_version": 0,
+        "idempotency_key": "bind-env-runner-001"
+      }
+    },
+    {
+      "tool": "session_open",
+      "arguments": {
+        "client_namespace": "registered-qa",
+        "external_session_ref": "qa-conversation-01",
+        "explicit_project_id": "prj-target",
+        "project_kind": "target_only",
+        "resume_mode": "new_from_saved_revision",
+        "baseline": {
+          "test_suite_revision_id": "suiterev-001"
+        },
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "e2e",
+          "role": "test_runner",
+          "target_id": "target-app"
+        },
+        "environment_request": {
+          "mode": "auto"
+        },
+        "idempotency_key": "open-qa-001"
+      }
+    },
+    {
+      "tool": "test_plan_create",
+      "arguments": {
+        "project_id": "prj-target",
+        "name": "Browser E2E baseline",
+        "spec": {
+          "suite": {
+            "kind": "test_suite",
+            "test_suite_id": "suite-e2e",
+            "test_suite_revision_id": "suiterev-001"
+          },
+          "target_id": "target-app",
+          "expected_target_version": 1,
+          "environments": [
+            {
+              "component_key": "runner",
+              "role": "test_runner",
+              "scope": {
+                "kind": "project"
+              },
+              "environment_request": {
+                "mode": "profile",
+                "profile_id": "profile-browser",
+                "profile_revision_id": "profrev-browser-001"
+              },
+              "test_command": {
+                "executable": "npx",
+                "args": [
+                  "playwright",
+                  "test"
+                ],
+                "working_dir": "/workspace/tests",
+                "timeout_seconds": 900
+              },
+              "depends_on": [],
+              "browser_execution": {
+                "location": "local",
+                "framework": "playwright",
+                "protocol": "playwright",
+                "browser": {
+                  "engine": "chromium",
+                  "brand": "chromium",
+                  "version": "from_suite_lock",
+                  "os": {
+                    "family": "linux"
+                  }
+                },
+                "context": {
+                  "headless": true,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 720
+                  },
+                  "locale": "en-US",
+                  "timezone_id": "UTC"
+                }
+              },
+              "target_binding": {
+                "env_name": "BASE_URL",
+                "value_kind": "base_url"
+              }
+            }
+          ],
+          "matrix": {
+            "axes": [
+              {
+                "axis_id": "browser",
+                "values": [
+                  {
+                    "value_id": "chromium",
+                    "kind": "browser",
+                    "component_key": "runner",
+                    "browser": {
+                      "engine": "chromium",
+                      "brand": "chromium",
+                      "version": "from_suite_lock",
+                      "os": {
+                        "family": "linux"
+                      }
+                    }
+                  },
+                  {
+                    "value_id": "firefox",
+                    "kind": "browser",
+                    "component_key": "runner",
+                    "browser": {
+                      "engine": "firefox",
+                      "brand": "playwright_firefox",
+                      "version": "from_suite_lock",
+                      "os": {
+                        "family": "linux"
+                      }
+                    }
+                  },
+                  {
+                    "value_id": "webkit",
+                    "kind": "browser",
+                    "component_key": "runner",
+                    "browser": {
+                      "engine": "webkit",
+                      "brand": "playwright_webkit",
+                      "version": "from_suite_lock",
+                      "os": {
+                        "family": "linux"
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "exclude": [],
+            "optional_combinations": [],
+            "max_cells": 20
+          },
+          "parallelism_limit": 2,
+          "timeout_seconds": 1800,
+          "fail_fast": false,
+          "retry_policy": {
+            "max_platform_attempts": 2,
+            "max_framework_retries": 0,
+            "retry_on": [
+              "browser_disconnected",
+              "environment_error"
+            ],
+            "preserve_failed_attempts": true
+          },
+          "test_data_isolation": {
+            "mode": "read_only"
+          },
+          "artifact_policy": {
+            "collect_on": "always",
+            "kinds": [
+              "junit",
+              "html_report",
+              "trace",
+              "screenshot",
+              "environment_proof"
+            ],
+            "retention_seconds": 604800,
+            "redact_secrets": true
+          }
+        },
+        "idempotency_key": "testplan-create-001"
+      }
+    },
+    {
+      "tool": "test_matrix_preview",
+      "arguments": {
+        "project_id": "prj-target",
+        "test_plan_id": "testplan-browser",
+        "test_plan_revision_id": "testplanrev-001",
+        "project_revision_manifest_id": "prjmanifest-suite-001",
+        "expected_version": 1,
+        "idempotency_key": "preview-001"
+      }
+    },
+    {
+      "tool": "test_run_start",
+      "arguments": {
+        "project_id": "prj-target",
+        "preview_id": "preview-001",
+        "expected_preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_policy": "require_all_supported",
+        "expected_version": 1,
+        "idempotency_key": "testrun-001"
+      }
+    },
+    {
+      "tool": "test_run_get",
+      "arguments": {
+        "project_id": "prj-target",
+        "test_run_id": "testrun-001"
+      }
+    },
+    {
+      "tool": "test_artifact_list",
+      "arguments": {
+        "project_id": "prj-target",
+        "test_run_id": "testrun-001"
+      }
+    },
+    {
+      "tool": "project_environment_history",
+      "arguments": {
+        "project_id": "prj-target",
+        "test_run_id": "testrun-001"
+      }
+    }
+  ],
+  "positive_cases": [
+    {
+      "name": "multi_role_app_runner_dependency",
+      "tool": "test_plan_create",
+      "arguments": {
+        "project_id": "prj-mixed",
+        "name": "Full stack E2E",
+        "spec": {
+          "suite": {
+            "kind": "test_suite",
+            "test_suite_id": "suite-e2e",
+            "test_suite_revision_id": "suiterev-001"
+          },
+          "target_id": "target-ephemeral-app",
+          "expected_target_version": 1,
+          "environments": [
+            {
+              "component_key": "database",
+              "role": "dependency",
+              "scope": {
+                "kind": "project"
+              },
+              "environment_request": {
+                "mode": "profile",
+                "profile_id": "profile-postgres",
+                "profile_revision_id": "profrev-postgres-001"
+              },
+              "depends_on": [],
+              "start_command": {
+                "executable": "postgres",
+                "args": [
+                  "-D",
+                  "/workspace/db"
+                ],
+                "working_dir": "/workspace",
+                "timeout_seconds": 1800
+              },
+              "expose_ports": [
+                5432
+              ],
+              "readiness_probe": {
+                "kind": "tcp",
+                "port": 5432,
+                "timeout_seconds": 120
+              }
+            },
+            {
+              "component_key": "application",
+              "role": "app_under_test",
+              "scope": {
+                "kind": "source",
+                "source_id": "src-app"
+              },
+              "environment_request": {
+                "mode": "profile",
+                "profile_id": "profile-go-app",
+                "profile_revision_id": "profrev-go-app-001"
+              },
+              "depends_on": [
+                "database"
+              ],
+              "start_command": {
+                "executable": "./server",
+                "args": [],
+                "working_dir": "/workspace/app",
+                "timeout_seconds": 1800
+              },
+              "expose_ports": [
+                8080
+              ],
+              "readiness_probe": {
+                "kind": "http",
+                "port": 8080,
+                "path": "/health",
+                "timeout_seconds": 120
+              },
+              "service_bindings": [
+                {
+                  "env_name": "DATABASE_HOST",
+                  "component_key": "database",
+                  "port": 5432,
+                  "scheme": "postgresql",
+                  "value_kind": "host"
+                }
+              ],
+              "secret_env_refs": [
+                {
+                  "name": "DATABASE_PASSWORD",
+                  "secret_ref": "secret-isolated-test-database"
+                }
+              ]
+            },
+            {
+              "component_key": "runner",
+              "role": "test_runner",
+              "scope": {
+                "kind": "project"
+              },
+              "environment_request": {
+                "mode": "profile",
+                "profile_id": "profile-browser",
+                "profile_revision_id": "profrev-browser-001"
+              },
+              "test_command": {
+                "executable": "npx",
+                "args": [
+                  "playwright",
+                  "test"
+                ],
+                "working_dir": "/workspace/tests",
+                "timeout_seconds": 900
+              },
+              "depends_on": [
+                "application"
+              ],
+              "browser_execution": {
+                "location": "local",
+                "framework": "playwright",
+                "protocol": "playwright",
+                "browser": {
+                  "engine": "chromium",
+                  "brand": "chromium",
+                  "version": "from_suite_lock",
+                  "os": {
+                    "family": "linux"
+                  }
+                },
+                "context": {
+                  "headless": true,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 720
+                  },
+                  "locale": "en-US",
+                  "timezone_id": "UTC"
+                }
+              },
+              "target_binding": {
+                "env_name": "BASE_URL",
+                "value_kind": "base_url"
+              }
+            }
+          ],
+          "matrix": {
+            "axes": [
+              {
+                "axis_id": "browser",
+                "values": [
+                  {
+                    "value_id": "chromium",
+                    "kind": "browser",
+                    "component_key": "runner",
+                    "browser": {
+                      "engine": "chromium",
+                      "brand": "chromium",
+                      "version": "from_suite_lock",
+                      "os": {
+                        "family": "linux"
+                      }
+                    }
+                  },
+                  {
+                    "value_id": "firefox",
+                    "kind": "browser",
+                    "component_key": "runner",
+                    "browser": {
+                      "engine": "firefox",
+                      "brand": "playwright_firefox",
+                      "version": "from_suite_lock",
+                      "os": {
+                        "family": "linux"
+                      }
+                    }
+                  },
+                  {
+                    "value_id": "webkit",
+                    "kind": "browser",
+                    "component_key": "runner",
+                    "browser": {
+                      "engine": "webkit",
+                      "brand": "playwright_webkit",
+                      "version": "from_suite_lock",
+                      "os": {
+                        "family": "linux"
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "exclude": [],
+            "optional_combinations": [],
+            "max_cells": 20
+          },
+          "parallelism_limit": 2,
+          "timeout_seconds": 1800,
+          "fail_fast": false,
+          "retry_policy": {
+            "max_platform_attempts": 2,
+            "max_framework_retries": 0,
+            "retry_on": [
+              "browser_disconnected",
+              "environment_error"
+            ],
+            "preserve_failed_attempts": true
+          },
+          "test_data_isolation": {
+            "mode": "read_only"
+          },
+          "artifact_policy": {
+            "collect_on": "always",
+            "kinds": [
+              "junit",
+              "html_report",
+              "trace",
+              "screenshot",
+              "environment_proof"
+            ],
+            "retention_seconds": 604800,
+            "redact_secrets": true
+          }
+        },
+        "idempotency_key": "multirole-testplan"
+      }
+    },
+    {
+      "name": "nongit_directory_identity",
+      "tool": "project_resolve",
+      "arguments": {
+        "hints": {
+          "project_kind": "directory",
+          "identity_hints": [
+            {
+              "kind": "local_connector",
+              "issuer": "registered-ide",
+              "credential_free_fingerprint": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty_manifest_target_session",
+      "tool": "session_open",
+      "arguments": {
+        "explicit_project_id": "prj-target",
+        "project_kind": "target_only",
+        "resume_mode": "new_from_saved_revision",
+        "baseline": {
+          "empty_project_manifest_id": "empty-manifest-001"
+        },
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "e2e",
+          "role": "test_runner",
+          "target_id": "target-app"
+        },
+        "environment_request": {
+          "mode": "profile",
+          "profile_id": "profile-browser"
+        },
+        "idempotency_key": "open-empty-target"
+      }
+    },
+    {
+      "name": "locked_plan_session",
+      "tool": "session_open",
+      "arguments": {
+        "explicit_project_id": "prj-nocturne",
+        "resume_mode": "continue_workspace",
+        "workspace_id": "ws-001",
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "develop",
+          "role": "workspace"
+        },
+        "environment_request": {
+          "mode": "locked_plan",
+          "plan_id": "plan-dev-001"
+        },
+        "idempotency_key": "open-locked"
+      }
+    },
+    {
+      "name": "legacy_explicit_template",
+      "tool": "session_open",
+      "arguments": {
+        "explicit_project_id": "prj-nocturne",
+        "resume_mode": "continue_workspace",
+        "workspace_id": "ws-001",
+        "template_id": "go-dev",
+        "idempotency_key": "legacy-open"
+      }
+    },
+    {
+      "name": "nongit_import_artifact",
+      "tool": "project_import",
+      "arguments": {
+        "project_id": "prj-artifact",
+        "project_kind": "artifact",
+        "source_type": "artifact",
+        "artifact_id": "artifact-source-001",
+        "artifact_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "expected_version": 1,
+        "idempotency_key": "import-artifact"
+      }
+    },
+    {
+      "name": "remote_safari_with_linux_webdriver_runner",
+      "tool": "test_plan_create",
+      "arguments": {
+        "project_id": "prj-target",
+        "name": "Real Safari via approved macOS Grid",
+        "spec": {
+          "suite": {
+            "kind": "test_suite",
+            "test_suite_id": "suite-webdriver",
+            "test_suite_revision_id": "suite-webdriver-r1"
+          },
+          "target_id": "target-app",
+          "expected_target_version": 1,
+          "environments": [
+            {
+              "component_key": "runner",
+              "role": "test_runner",
+              "scope": {
+                "kind": "project"
+              },
+              "environment_request": {
+                "mode": "profile",
+                "profile_id": "profile-linux-selenium-runner",
+                "profile_revision_id": "profile-linux-selenium-runner-r1"
+              },
+              "test_command": {
+                "executable": "python",
+                "args": [
+                  "-m",
+                  "pytest",
+                  "tests_webdriver"
+                ],
+                "working_dir": "/workspace/tests",
+                "timeout_seconds": 900
+              },
+              "depends_on": [],
+              "browser_execution": {
+                "location": "remote",
+                "framework": "selenium",
+                "protocol": "webdriver",
+                "provider_id": "browser-provider-macos-grid",
+                "provider_revision_id": "browser-provider-macos-grid-r1",
+                "credential_secret_refs": [
+                  "secret-approved-browser-grid"
+                ],
+                "browser": {
+                  "engine": "webkit",
+                  "brand": "safari",
+                  "version": "18.5",
+                  "channel": "stable",
+                  "os": {
+                    "family": "macos",
+                    "version_constraint": "15.5"
+                  }
+                },
+                "context": {
+                  "headless": false,
+                  "viewport": {
+                    "width": 1440,
+                    "height": 900
+                  }
+                }
+              },
+              "target_binding": {
+                "env_name": "BASE_URL",
+                "value_kind": "base_url"
+              }
+            }
+          ],
+          "matrix": {
+            "axes": [
+              {
+                "axis_id": "remote_browser",
+                "values": [
+                  {
+                    "value_id": "safari_macos",
+                    "kind": "browser_execution",
+                    "component_key": "runner",
+                    "browser_execution": {
+                      "location": "remote",
+                      "framework": "selenium",
+                      "protocol": "webdriver",
+                      "provider_id": "browser-provider-macos-grid",
+                      "provider_revision_id": "browser-provider-macos-grid-r1",
+                      "credential_secret_refs": [
+                        "secret-approved-browser-grid"
+                      ],
+                      "browser": {
+                        "engine": "webkit",
+                        "brand": "safari",
+                        "version": "18.5",
+                        "channel": "stable",
+                        "os": {
+                          "family": "macos",
+                          "version_constraint": "15.5"
+                        }
+                      },
+                      "context": {
+                        "headless": false,
+                        "viewport": {
+                          "width": 1440,
+                          "height": 900
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "exclude": [],
+            "optional_combinations": [],
+            "max_cells": 20
+          },
+          "parallelism_limit": 2,
+          "timeout_seconds": 1800,
+          "fail_fast": false,
+          "retry_policy": {
+            "max_platform_attempts": 2,
+            "max_framework_retries": 0,
+            "retry_on": [
+              "browser_disconnected",
+              "environment_error"
+            ],
+            "preserve_failed_attempts": true
+          },
+          "test_data_isolation": {
+            "mode": "read_only"
+          },
+          "artifact_policy": {
+            "collect_on": "always",
+            "kinds": [
+              "junit",
+              "html_report",
+              "trace",
+              "screenshot",
+              "environment_proof"
+            ],
+            "retention_seconds": 604800,
+            "redact_secrets": true
+          }
+        },
+        "idempotency_key": "safari-testplan"
+      }
+    },
+    {
+      "name": "viewport_locale_timezone_matrix",
+      "tool": "test_plan_create",
+      "arguments": {
+        "project_id": "prj-target",
+        "name": "Browser viewport locale matrix",
+        "spec": {
+          "suite": {
+            "kind": "test_suite",
+            "test_suite_id": "suite-e2e",
+            "test_suite_revision_id": "suiterev-001"
+          },
+          "target_id": "target-app",
+          "expected_target_version": 1,
+          "environments": [
+            {
+              "component_key": "runner",
+              "role": "test_runner",
+              "scope": {
+                "kind": "project"
+              },
+              "environment_request": {
+                "mode": "profile",
+                "profile_id": "profile-browser",
+                "profile_revision_id": "profrev-browser-001"
+              },
+              "test_command": {
+                "executable": "npx",
+                "args": [
+                  "playwright",
+                  "test"
+                ],
+                "working_dir": "/workspace/tests",
+                "timeout_seconds": 900
+              },
+              "depends_on": [],
+              "browser_execution": {
+                "location": "local",
+                "framework": "playwright",
+                "protocol": "playwright",
+                "browser": {
+                  "engine": "chromium",
+                  "brand": "chromium",
+                  "version": "from_suite_lock",
+                  "os": {
+                    "family": "linux"
+                  }
+                },
+                "context": {
+                  "headless": true,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 720
+                  },
+                  "locale": "en-US",
+                  "timezone_id": "UTC"
+                }
+              },
+              "target_binding": {
+                "env_name": "BASE_URL",
+                "value_kind": "base_url"
+              }
+            }
+          ],
+          "matrix": {
+            "axes": [
+              {
+                "axis_id": "browser",
+                "values": [
+                  {
+                    "value_id": "chromium",
+                    "kind": "browser",
+                    "component_key": "runner",
+                    "browser": {
+                      "engine": "chromium",
+                      "brand": "chromium",
+                      "version": "from_suite_lock",
+                      "os": {
+                        "family": "linux"
+                      }
+                    }
+                  },
+                  {
+                    "value_id": "firefox",
+                    "kind": "browser",
+                    "component_key": "runner",
+                    "browser": {
+                      "engine": "firefox",
+                      "brand": "playwright_firefox",
+                      "version": "from_suite_lock",
+                      "os": {
+                        "family": "linux"
+                      }
+                    }
+                  },
+                  {
+                    "value_id": "webkit",
+                    "kind": "browser",
+                    "component_key": "runner",
+                    "browser": {
+                      "engine": "webkit",
+                      "brand": "playwright_webkit",
+                      "version": "from_suite_lock",
+                      "os": {
+                        "family": "linux"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "axis_id": "viewport",
+                "values": [
+                  {
+                    "value_id": "desktop",
+                    "kind": "viewport",
+                    "component_key": "runner",
+                    "viewport": {
+                      "width": 1440,
+                      "height": 900
+                    }
+                  },
+                  {
+                    "value_id": "compact",
+                    "kind": "viewport",
+                    "component_key": "runner",
+                    "viewport": {
+                      "width": 1024,
+                      "height": 768
+                    }
+                  }
+                ]
+              },
+              {
+                "axis_id": "locale",
+                "values": [
+                  {
+                    "value_id": "zh_cn",
+                    "kind": "locale",
+                    "component_key": "runner",
+                    "locale": "zh-CN"
+                  },
+                  {
+                    "value_id": "en_us",
+                    "kind": "locale",
+                    "component_key": "runner",
+                    "locale": "en-US"
+                  }
+                ]
+              },
+              {
+                "axis_id": "timezone",
+                "values": [
+                  {
+                    "value_id": "shanghai",
+                    "kind": "timezone",
+                    "component_key": "runner",
+                    "timezone_id": "Asia/Shanghai"
+                  }
+                ]
+              }
+            ],
+            "exclude": [],
+            "optional_combinations": [],
+            "max_cells": 20
+          },
+          "parallelism_limit": 2,
+          "timeout_seconds": 1800,
+          "fail_fast": false,
+          "retry_policy": {
+            "max_platform_attempts": 2,
+            "max_framework_retries": 0,
+            "retry_on": [
+              "browser_disconnected",
+              "environment_error"
+            ],
+            "preserve_failed_attempts": true
+          },
+          "test_data_isolation": {
+            "mode": "read_only"
+          },
+          "artifact_policy": {
+            "collect_on": "always",
+            "kinds": [
+              "junit",
+              "html_report",
+              "trace",
+              "screenshot",
+              "environment_proof"
+            ],
+            "retention_seconds": 604800,
+            "redact_secrets": true
+          }
+        },
+        "idempotency_key": "context-testplan"
+      }
+    },
+    {
+      "name": "nongit_baseline_source_types",
+      "tool": "session_open",
+      "arguments": {
+        "explicit_project_id": "prj-target",
+        "project_kind": "target_only",
+        "resume_mode": "new_from_saved_revision",
+        "baseline": {
+          "project_revision_manifest_id": "prjmanifest-suite-001",
+          "per_source_revisions": [
+            {
+              "source_id": "source-suite",
+              "source_type": "test_suite",
+              "revision_id": "suiterev-001",
+              "mount_path": "tests"
+            },
+            {
+              "source_id": "source-artifact",
+              "source_type": "artifact",
+              "revision_id": "artifact-manifest-001",
+              "mount_path": "assets"
+            }
+          ]
+        },
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "e2e",
+          "role": "test_runner",
+          "target_id": "target-app"
+        },
+        "environment_request": {
+          "mode": "auto"
+        },
+        "idempotency_key": "nongit-source-types"
+      }
+    }
+  ],
+  "negative_cases": [
+    {
+      "name": "tenant_override",
+      "tool": "session_open",
+      "arguments": {
+        "explicit_project_id": "prj-nocturne",
+        "resume_mode": "continue_workspace",
+        "workspace_id": "ws-001",
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "develop",
+          "role": "workspace"
+        },
+        "environment_request": {
+          "mode": "locked_plan",
+          "plan_id": "plan-dev-001"
+        },
+        "idempotency_key": "open-locked",
+        "tenant_id": "another-tenant"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "two_environment_selectors",
+      "tool": "session_open",
+      "arguments": {
+        "explicit_project_id": "prj-nocturne",
+        "resume_mode": "continue_workspace",
+        "workspace_id": "ws-001",
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "develop",
+          "role": "workspace"
+        },
+        "environment_request": {
+          "mode": "locked_plan",
+          "plan_id": "plan-dev-001"
+        },
+        "idempotency_key": "open-locked",
+        "template_id": "different-image"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "locked_plan_and_profile",
+      "tool": "session_open",
+      "arguments": {
+        "explicit_project_id": "prj-nocturne",
+        "resume_mode": "continue_workspace",
+        "workspace_id": "ws-001",
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "develop",
+          "role": "workspace"
+        },
+        "environment_request": {
+          "mode": "locked_plan",
+          "plan_id": "plan-dev-001",
+          "profile_id": "profile-other"
+        },
+        "idempotency_key": "open-locked"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "empty_baseline",
+      "tool": "session_open",
+      "arguments": {
+        "resume_mode": "new_from_saved_revision",
+        "baseline": {},
+        "idempotency_key": "invalid-baseline"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "resume_without_workspace",
+      "tool": "session_open",
+      "arguments": {
+        "resume_mode": "continue_workspace",
+        "environment_request": {
+          "mode": "auto"
+        },
+        "idempotency_key": "invalid-resume"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "target_only_git_remote",
+      "tool": "session_open",
+      "arguments": {
+        "project_kind": "target_only",
+        "resume_mode": "new_from_remote_ref",
+        "baseline": {
+          "remote_ref": "main"
+        },
+        "environment_context": {
+          "scope": {
+            "kind": "project"
+          },
+          "task_kind": "e2e",
+          "role": "test_runner",
+          "target_id": "target-app"
+        },
+        "idempotency_key": "invalid-git"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "path_without_source",
+      "tool": "project_environment_bind",
+      "arguments": {
+        "project_id": "prj-target",
+        "scope": {
+          "kind": "path",
+          "path": "tests"
+        },
+        "task_kind": "e2e",
+        "role": "test_runner",
+        "profile_id": "profile-browser",
+        "profile_revision_id": "profrev-browser-001",
+        "policy": {
+          "selection": "pinned_revision",
+          "fallback": "none",
+          "revalidate_on_dependency_change": true
+        },
+        "expected_version": 0,
+        "idempotency_key": "invalid-scope"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "self_asserted_verification",
+      "tool": "project_identity_bind",
+      "arguments": {
+        "project_id": "prj-target",
+        "identity": {
+          "kind": "external_application",
+          "issuer": "registered-qa",
+          "credential_free_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "verification": "verified"
+        },
+        "expected_version": 1,
+        "idempotency_key": "invalid-identity"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "plaintext_target_secret",
+      "tool": "test_target_create",
+      "arguments": {
+        "project_id": "prj-target",
+        "name": "bad-secret",
+        "spec": {
+          "kind": "external_url",
+          "base_url": "https://app.example.test",
+          "allowed_origins": [
+            "https://app.example.test"
+          ],
+          "credential_secret_refs": [
+            "secret-test-account"
+          ],
+          "network_policy_id": "net-approved-test-target",
+          "ownership_proof_ref": "proof-app-ownership",
+          "password": "plaintext-secret"
+        },
+        "idempotency_key": "invalid-secret"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "profile_update_without_cas",
+      "tool": "environment_profile_update",
+      "arguments": {
+        "profile_id": "profile-browser",
+        "spec": {
+          "selection": {
+            "mode": "pinned_template",
+            "template_revision_id": "tplrev-go-node-001"
+          },
+          "runtime_instance_ids": [
+            "runtime-local"
+          ],
+          "platform": {
+            "os": "linux",
+            "architecture": "amd64"
+          },
+          "tool_requirements": [
+            {
+              "name": "go",
+              "version_constraint": ">=1.24 <1.25",
+              "required": true,
+              "purpose": "compiler"
+            },
+            {
+              "name": "node",
+              "version_constraint": ">=22 <23",
+              "required": true,
+              "purpose": "runtime"
+            }
+          ],
+          "required_capabilities": [
+            "guest_exec",
+            "persistent_workspace"
+          ],
+          "secret_refs": [],
+          "resource_limits": {
+            "vcpu": 2,
+            "memory_mb": 2048
+          },
+          "package_install_policy": "locked",
+          "fallback_policy": "none"
+        },
+        "idempotency_key": "invalid-cas"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "client_fabricates_success",
+      "tool": "test_run_start",
+      "arguments": {
+        "project_id": "prj-target",
+        "preview_id": "preview-001",
+        "expected_preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "execution_policy": "require_all_supported",
+        "expected_version": 1,
+        "idempotency_key": "testrun-001",
+        "outcome": "all_passed"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "unfixed_e2b_template_alias",
+      "tool": "image_catalog_register",
+      "arguments": {
+        "name": "bad-pinned",
+        "artifact": {
+          "kind": "e2b_build",
+          "runtime_instance_id": "runtime-local",
+          "template_id": "base"
+        },
+        "platform": {
+          "os": "linux",
+          "architecture": "amd64"
+        },
+        "declared_capabilities": [],
+        "idempotency_key": "invalid-pin"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "image_register_fake_probe",
+      "tool": "image_catalog_register",
+      "arguments": {
+        "name": "fake-probe",
+        "artifact": {
+          "kind": "oci",
+          "image_ref": "registry.example.test/dev",
+          "image_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        "platform": {
+          "os": "linux",
+          "architecture": "amd64"
+        },
+        "declared_capabilities": [],
+        "verification_state": "verified",
+        "idempotency_key": "invalid-probe"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "test_run_without_preview_hash",
+      "tool": "test_run_start",
+      "arguments": {
+        "project_id": "prj-target",
+        "preview_id": "preview-001",
+        "execution_policy": "require_all_supported",
+        "expected_version": 1,
+        "idempotency_key": "invalid-preview"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "safari_cannot_use_playwright_protocol",
+      "tool": "test_plan_create",
+      "arguments": {
+        "project_id": "prj-target",
+        "name": "Invalid Safari protocol",
+        "spec": {
+          "suite": {
+            "kind": "test_suite",
+            "test_suite_id": "suite-webdriver",
+            "test_suite_revision_id": "suite-webdriver-r1"
+          },
+          "target_id": "target-app",
+          "expected_target_version": 1,
+          "environments": [
+            {
+              "component_key": "runner",
+              "role": "test_runner",
+              "scope": {
+                "kind": "project"
+              },
+              "environment_request": {
+                "mode": "profile",
+                "profile_id": "profile-linux-selenium-runner",
+                "profile_revision_id": "profile-linux-selenium-runner-r1"
+              },
+              "test_command": {
+                "executable": "python",
+                "args": [
+                  "-m",
+                  "pytest",
+                  "tests_webdriver"
+                ],
+                "working_dir": "/workspace/tests",
+                "timeout_seconds": 900
+              },
+              "depends_on": [],
+              "browser_execution": {
+                "location": "remote",
+                "framework": "playwright",
+                "protocol": "webdriver",
+                "provider_id": "browser-provider-macos-grid",
+                "provider_revision_id": "browser-provider-macos-grid-r1",
+                "credential_secret_refs": [
+                  "secret-approved-browser-grid"
+                ],
+                "browser": {
+                  "engine": "webkit",
+                  "brand": "safari",
+                  "version": "18.5",
+                  "channel": "stable",
+                  "os": {
+                    "family": "macos",
+                    "version_constraint": "15.5"
+                  }
+                },
+                "context": {
+                  "headless": false,
+                  "viewport": {
+                    "width": 1440,
+                    "height": 900
+                  }
+                }
+              },
+              "target_binding": {
+                "env_name": "BASE_URL",
+                "value_kind": "base_url"
+              }
+            }
+          ],
+          "matrix": {
+            "axes": [
+              {
+                "axis_id": "remote_browser",
+                "values": [
+                  {
+                    "value_id": "safari_macos",
+                    "kind": "browser_execution",
+                    "component_key": "runner",
+                    "browser_execution": {
+                      "location": "remote",
+                      "framework": "selenium",
+                      "protocol": "webdriver",
+                      "provider_id": "browser-provider-macos-grid",
+                      "provider_revision_id": "browser-provider-macos-grid-r1",
+                      "credential_secret_refs": [
+                        "secret-approved-browser-grid"
+                      ],
+                      "browser": {
+                        "engine": "webkit",
+                        "brand": "safari",
+                        "version": "18.5",
+                        "channel": "stable",
+                        "os": {
+                          "family": "macos",
+                          "version_constraint": "15.5"
+                        }
+                      },
+                      "context": {
+                        "headless": false,
+                        "viewport": {
+                          "width": 1440,
+                          "height": 900
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "exclude": [],
+            "optional_combinations": [],
+            "max_cells": 20
+          },
+          "parallelism_limit": 2,
+          "timeout_seconds": 1800,
+          "fail_fast": false,
+          "retry_policy": {
+            "max_platform_attempts": 2,
+            "max_framework_retries": 0,
+            "retry_on": [
+              "browser_disconnected",
+              "environment_error"
+            ],
+            "preserve_failed_attempts": true
+          },
+          "test_data_isolation": {
+            "mode": "read_only"
+          },
+          "artifact_policy": {
+            "collect_on": "always",
+            "kinds": [
+              "junit",
+              "html_report",
+              "trace",
+              "screenshot",
+              "environment_proof"
+            ],
+            "retention_seconds": 604800,
+            "redact_secrets": true
+          }
+        },
+        "idempotency_key": "invalid-safari-protocol"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "safari_is_not_chromium",
+      "tool": "test_plan_create",
+      "arguments": {
+        "project_id": "prj-target",
+        "name": "Invalid Safari engine",
+        "spec": {
+          "suite": {
+            "kind": "test_suite",
+            "test_suite_id": "suite-webdriver",
+            "test_suite_revision_id": "suite-webdriver-r1"
+          },
+          "target_id": "target-app",
+          "expected_target_version": 1,
+          "environments": [
+            {
+              "component_key": "runner",
+              "role": "test_runner",
+              "scope": {
+                "kind": "project"
+              },
+              "environment_request": {
+                "mode": "profile",
+                "profile_id": "profile-linux-selenium-runner",
+                "profile_revision_id": "profile-linux-selenium-runner-r1"
+              },
+              "test_command": {
+                "executable": "python",
+                "args": [
+                  "-m",
+                  "pytest",
+                  "tests_webdriver"
+                ],
+                "working_dir": "/workspace/tests",
+                "timeout_seconds": 900
+              },
+              "depends_on": [],
+              "browser_execution": {
+                "location": "remote",
+                "framework": "selenium",
+                "protocol": "webdriver",
+                "provider_id": "browser-provider-macos-grid",
+                "provider_revision_id": "browser-provider-macos-grid-r1",
+                "credential_secret_refs": [
+                  "secret-approved-browser-grid"
+                ],
+                "browser": {
+                  "engine": "chromium",
+                  "brand": "safari",
+                  "version": "18.5",
+                  "channel": "stable",
+                  "os": {
+                    "family": "macos",
+                    "version_constraint": "15.5"
+                  }
+                },
+                "context": {
+                  "headless": false,
+                  "viewport": {
+                    "width": 1440,
+                    "height": 900
+                  }
+                }
+              },
+              "target_binding": {
+                "env_name": "BASE_URL",
+                "value_kind": "base_url"
+              }
+            }
+          ],
+          "matrix": {
+            "axes": [
+              {
+                "axis_id": "remote_browser",
+                "values": [
+                  {
+                    "value_id": "safari_macos",
+                    "kind": "browser_execution",
+                    "component_key": "runner",
+                    "browser_execution": {
+                      "location": "remote",
+                      "framework": "selenium",
+                      "protocol": "webdriver",
+                      "provider_id": "browser-provider-macos-grid",
+                      "provider_revision_id": "browser-provider-macos-grid-r1",
+                      "credential_secret_refs": [
+                        "secret-approved-browser-grid"
+                      ],
+                      "browser": {
+                        "engine": "webkit",
+                        "brand": "safari",
+                        "version": "18.5",
+                        "channel": "stable",
+                        "os": {
+                          "family": "macos",
+                          "version_constraint": "15.5"
+                        }
+                      },
+                      "context": {
+                        "headless": false,
+                        "viewport": {
+                          "width": 1440,
+                          "height": 900
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "exclude": [],
+            "optional_combinations": [],
+            "max_cells": 20
+          },
+          "parallelism_limit": 2,
+          "timeout_seconds": 1800,
+          "fail_fast": false,
+          "retry_policy": {
+            "max_platform_attempts": 2,
+            "max_framework_retries": 0,
+            "retry_on": [
+              "browser_disconnected",
+              "environment_error"
+            ],
+            "preserve_failed_attempts": true
+          },
+          "test_data_isolation": {
+            "mode": "read_only"
+          },
+          "artifact_policy": {
+            "collect_on": "always",
+            "kinds": [
+              "junit",
+              "html_report",
+              "trace",
+              "screenshot",
+              "environment_proof"
+            ],
+            "retention_seconds": 604800,
+            "redact_secrets": true
+          }
+        },
+        "idempotency_key": "invalid-safari-engine"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    },
+    {
+      "name": "arbitrary_browser_endpoint_denied",
+      "tool": "test_plan_create",
+      "arguments": {
+        "project_id": "prj-target",
+        "name": "Invalid browser endpoint",
+        "spec": {
+          "suite": {
+            "kind": "test_suite",
+            "test_suite_id": "suite-webdriver",
+            "test_suite_revision_id": "suite-webdriver-r1"
+          },
+          "target_id": "target-app",
+          "expected_target_version": 1,
+          "environments": [
+            {
+              "component_key": "runner",
+              "role": "test_runner",
+              "scope": {
+                "kind": "project"
+              },
+              "environment_request": {
+                "mode": "profile",
+                "profile_id": "profile-linux-selenium-runner",
+                "profile_revision_id": "profile-linux-selenium-runner-r1"
+              },
+              "test_command": {
+                "executable": "python",
+                "args": [
+                  "-m",
+                  "pytest",
+                  "tests_webdriver"
+                ],
+                "working_dir": "/workspace/tests",
+                "timeout_seconds": 900
+              },
+              "depends_on": [],
+              "browser_execution": {
+                "location": "remote",
+                "framework": "selenium",
+                "protocol": "webdriver",
+                "provider_id": "browser-provider-macos-grid",
+                "provider_revision_id": "browser-provider-macos-grid-r1",
+                "credential_secret_refs": [
+                  "secret-approved-browser-grid"
+                ],
+                "browser": {
+                  "engine": "webkit",
+                  "brand": "safari",
+                  "version": "18.5",
+                  "channel": "stable",
+                  "os": {
+                    "family": "macos",
+                    "version_constraint": "15.5"
+                  }
+                },
+                "context": {
+                  "headless": false,
+                  "viewport": {
+                    "width": 1440,
+                    "height": 900
+                  }
+                },
+                "endpoint_url": "http://management.internal:4444"
+              },
+              "target_binding": {
+                "env_name": "BASE_URL",
+                "value_kind": "base_url"
+              }
+            }
+          ],
+          "matrix": {
+            "axes": [
+              {
+                "axis_id": "remote_browser",
+                "values": [
+                  {
+                    "value_id": "safari_macos",
+                    "kind": "browser_execution",
+                    "component_key": "runner",
+                    "browser_execution": {
+                      "location": "remote",
+                      "framework": "selenium",
+                      "protocol": "webdriver",
+                      "provider_id": "browser-provider-macos-grid",
+                      "provider_revision_id": "browser-provider-macos-grid-r1",
+                      "credential_secret_refs": [
+                        "secret-approved-browser-grid"
+                      ],
+                      "browser": {
+                        "engine": "webkit",
+                        "brand": "safari",
+                        "version": "18.5",
+                        "channel": "stable",
+                        "os": {
+                          "family": "macos",
+                          "version_constraint": "15.5"
+                        }
+                      },
+                      "context": {
+                        "headless": false,
+                        "viewport": {
+                          "width": 1440,
+                          "height": 900
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "exclude": [],
+            "optional_combinations": [],
+            "max_cells": 20
+          },
+          "parallelism_limit": 2,
+          "timeout_seconds": 1800,
+          "fail_fast": false,
+          "retry_policy": {
+            "max_platform_attempts": 2,
+            "max_framework_retries": 0,
+            "retry_on": [
+              "browser_disconnected",
+              "environment_error"
+            ],
+            "preserve_failed_attempts": true
+          },
+          "test_data_isolation": {
+            "mode": "read_only"
+          },
+          "artifact_policy": {
+            "collect_on": "always",
+            "kinds": [
+              "junit",
+              "html_report",
+              "trace",
+              "screenshot",
+              "environment_proof"
+            ],
+            "retention_seconds": 604800,
+            "redact_secrets": true
+          }
+        },
+        "idempotency_key": "invalid-browser-endpoint"
+      },
+      "expected_error": "SCHEMA_INVALID",
+      "validation_layer": "json_schema"
+    }
+  ],
+  "runtime_assertions": [
+    "不支持必测WebKit的provider必须返回unsupported或blocked，all_passed=false；unverified不能当supported。",
+    "每个矩阵cell独立runner Workspace；多组件各自按角色计划启动，不在同一个可写目录并发运行。",
+    "执行前校验目标、Profile、TestPlan、固定模板与依赖指纹；变化需新preview，不能重用过期成功判定。",
+    "日志、截图、trace和环境实测证据来自真实runner，Secret只引用并在产物导出前脱敏。",
+    "Safari正例只说明请求结构可表达。必须使用macOS的受权WebDriver endpoint并验证实际capabilities；没有endpoint/凭证/节点返回blocked，不能假装测试通过。",
+    "合并矩阵轴后重新校验brand/OS/framework/protocol；只把browser轴改为Safari却保留Playwright runner必须拒绝。不能自动把Playwright测试源转换成WebDriver测试。",
+    "locale/timezone/device/权限与headless逐项检查实际provider支持，配置被忽略不能标supported；Safari不支持的headless请求返回不兼容。设备模拟永远标emulated。",
+    "service_bindings引用必须属于当前cell DAG中的依赖节点和已声明端口；建立仅限该attempt的隔离路由，不在component间共享可写目录或未授权网络。",
+    "suite创建闭环中的ID必须取真实响应；checkpoint完成且达到目标durability后才能登记suite。expected_version从当前资源读取，示例数字不能跳过CAS。",
+    "all_passed须完整必测覆盖且required_passed=required_total>0；重试追加attempt记录并保留flaky和全部证据；required skip/缺shard/缺artifact均不能算完整通过。"
+  ],
+  "output_cases": [
+    {
+      "name": "synthetic_ready_with_proof",
+      "tool": "session_open",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "session_id": "session-001",
+          "stage": "ready",
+          "workspace_ids": [
+            "ws-001"
+          ],
+          "sandbox_id": "sb-001",
+          "guest_agent_ready": true,
+          "workspace_ready": true,
+          "image_ready": true,
+          "tools_ready": true,
+          "required_action": "none",
+          "plan_id": "plan-001",
+          "template_revision_id": "tplrev-001",
+          "runtime_instance_id": "runtime-local",
+          "verification_artifact_ids": [
+            "artifact-proof-001"
+          ],
+          "environment_resolution": {
+            "status": "resolved",
+            "selected_plan_id": "plan-001",
+            "candidate_template_revision_ids": [
+              "tplrev-001"
+            ],
+            "reasons": [],
+            "required_action": "none",
+            "missing_capabilities": [],
+            "evidence": []
+          }
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": true
+    },
+    {
+      "name": "ready_missing_tool_verification",
+      "tool": "session_open",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "session_id": "session-001",
+          "stage": "ready",
+          "workspace_ids": [
+            "ws-001"
+          ],
+          "sandbox_id": "sb-001",
+          "guest_agent_ready": true,
+          "workspace_ready": true,
+          "image_ready": true,
+          "tools_ready": false,
+          "required_action": "none",
+          "plan_id": "plan-001",
+          "template_revision_id": "tplrev-001",
+          "runtime_instance_id": "runtime-local",
+          "verification_artifact_ids": [
+            "artifact-proof-001"
+          ],
+          "environment_resolution": {
+            "status": "resolved",
+            "selected_plan_id": "plan-001",
+            "candidate_template_revision_ids": [
+              "tplrev-001"
+            ],
+            "reasons": [],
+            "required_action": "none",
+            "missing_capabilities": [],
+            "evidence": []
+          }
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "ready_missing_proof",
+      "tool": "session_open",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "session_id": "session-001",
+          "stage": "ready",
+          "workspace_ids": [
+            "ws-001"
+          ],
+          "sandbox_id": "sb-001",
+          "guest_agent_ready": true,
+          "workspace_ready": true,
+          "image_ready": true,
+          "tools_ready": true,
+          "required_action": "none",
+          "plan_id": "plan-001",
+          "template_revision_id": "tplrev-001",
+          "runtime_instance_id": "runtime-local",
+          "verification_artifact_ids": [],
+          "environment_resolution": {
+            "status": "resolved",
+            "selected_plan_id": "plan-001",
+            "candidate_template_revision_ids": [
+              "tplrev-001"
+            ],
+            "reasons": [],
+            "required_action": "none",
+            "missing_capabilities": [],
+            "evidence": []
+          }
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "blocked_required_cell_not_passed",
+      "tool": "test_run_get",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "test_run_id": "run-blocked",
+          "project_id": "prj-target",
+          "test_plan_id": "testplan-browser",
+          "test_plan_revision_id": "testplanrev-001",
+          "preview_id": "preview-blocked",
+          "state": "blocked",
+          "outcome": "blocked",
+          "project_revision_manifest_id": "prjmanifest-suite-001",
+          "dependency_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "desired_preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "jobs": [
+            {
+              "job_id": "job-blocked",
+              "test_run_id": "run-blocked",
+              "cell_id": "cell-safari",
+              "cell_plan_id": "cellplan-safari",
+              "required": true,
+              "capability_status": "unsupported",
+              "state": "blocked",
+              "attempts": [],
+              "flaky": false,
+              "component_workspaces": [],
+              "execution_ids": [],
+              "artifact_ids": [],
+              "checkpoint_ids": [],
+              "error_code": "UNSUPPORTED_CAPABILITY",
+              "started_at": null,
+              "finished_at": "2026-12-10T00:00:00Z"
+            }
+          ],
+          "summary": {
+            "required_total": 1,
+            "required_passed": 0,
+            "required_failed": 0,
+            "required_unsupported": 1,
+            "required_unverified": 0,
+            "required_pending": 0,
+            "required_cancelled": 0,
+            "required_skipped": 0,
+            "optional_failed": 0,
+            "all_passed": false
+          },
+          "created_at": "2026-12-10T00:00:00Z",
+          "finished_at": "2026-12-10T00:00:00Z",
+          "version": 1
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": true
+    },
+    {
+      "name": "unsupported_required_cannot_all_passed",
+      "tool": "test_run_get",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "test_run_id": "run-blocked",
+          "project_id": "prj-target",
+          "test_plan_id": "testplan-browser",
+          "test_plan_revision_id": "testplanrev-001",
+          "preview_id": "preview-blocked",
+          "state": "completed",
+          "outcome": "all_passed",
+          "project_revision_manifest_id": "prjmanifest-suite-001",
+          "dependency_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "desired_preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "jobs": [
+            {
+              "job_id": "job-blocked",
+              "test_run_id": "run-blocked",
+              "cell_id": "cell-safari",
+              "cell_plan_id": "cellplan-safari",
+              "required": true,
+              "capability_status": "unsupported",
+              "state": "blocked",
+              "attempts": [],
+              "flaky": false,
+              "component_workspaces": [],
+              "execution_ids": [],
+              "artifact_ids": [],
+              "checkpoint_ids": [],
+              "error_code": "UNSUPPORTED_CAPABILITY",
+              "started_at": null,
+              "finished_at": "2026-12-10T00:00:00Z"
+            }
+          ],
+          "summary": {
+            "required_total": 1,
+            "required_passed": 1,
+            "required_failed": 0,
+            "required_unsupported": 1,
+            "required_unverified": 0,
+            "required_pending": 0,
+            "required_cancelled": 0,
+            "required_skipped": 0,
+            "optional_failed": 0,
+            "all_passed": true
+          },
+          "created_at": "2026-12-10T00:00:00Z",
+          "finished_at": "2026-12-10T00:00:00Z",
+          "version": 1
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "unverified_required_cannot_all_passed",
+      "tool": "test_run_get",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "test_run_id": "run-blocked",
+          "project_id": "prj-target",
+          "test_plan_id": "testplan-browser",
+          "test_plan_revision_id": "testplanrev-001",
+          "preview_id": "preview-blocked",
+          "state": "completed",
+          "outcome": "all_passed",
+          "project_revision_manifest_id": "prjmanifest-suite-001",
+          "dependency_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "desired_preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "jobs": [
+            {
+              "job_id": "job-blocked",
+              "test_run_id": "run-blocked",
+              "cell_id": "cell-safari",
+              "cell_plan_id": "cellplan-safari",
+              "required": true,
+              "capability_status": "unsupported",
+              "state": "blocked",
+              "attempts": [],
+              "flaky": false,
+              "component_workspaces": [],
+              "execution_ids": [],
+              "artifact_ids": [],
+              "checkpoint_ids": [],
+              "error_code": "UNSUPPORTED_CAPABILITY",
+              "started_at": null,
+              "finished_at": "2026-12-10T00:00:00Z"
+            }
+          ],
+          "summary": {
+            "required_total": 1,
+            "required_passed": 1,
+            "required_failed": 0,
+            "required_unsupported": 0,
+            "required_unverified": 1,
+            "required_pending": 0,
+            "required_cancelled": 0,
+            "required_skipped": 0,
+            "optional_failed": 0,
+            "all_passed": true
+          },
+          "created_at": "2026-12-10T00:00:00Z",
+          "finished_at": "2026-12-10T00:00:00Z",
+          "version": 1
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "synthetic_observed_remote_safari_shape_only",
+      "tool": "test_run_get",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "test_run_id": "run-passed",
+          "project_id": "prj-target",
+          "test_plan_id": "testplan-browser",
+          "test_plan_revision_id": "testplanrev-001",
+          "preview_id": "preview-blocked",
+          "state": "completed",
+          "outcome": "all_passed",
+          "project_revision_manifest_id": "prjmanifest-suite-001",
+          "dependency_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "desired_preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "jobs": [
+            {
+              "job_id": "job-passed",
+              "test_run_id": "run-passed",
+              "cell_id": "cell-safari",
+              "cell_plan_id": "cellplan-safari",
+              "required": true,
+              "capability_status": "supported",
+              "state": "passed",
+              "attempts": [
+                {
+                  "attempt_id": "attempt-safari-1",
+                  "attempt_number": 1,
+                  "state": "passed",
+                  "browser_required": true,
+                  "component_workspaces": [
+                    {
+                      "component_key": "runner",
+                      "role": "test_runner",
+                      "workspace_id": "ws-attempt-1",
+                      "sandbox_id": "sb-attempt-1",
+                      "plan_id": "plan-safari-runner"
+                    }
+                  ],
+                  "observed_components": [
+                    {
+                      "component_key": "runner",
+                      "role": "test_runner",
+                      "plan_id": "plan-safari-runner",
+                      "runtime_instance_id": "runtime-local",
+                      "template_revision_id": "tplrev-selenium-001",
+                      "os": {
+                        "family": "linux",
+                        "version": "6.1"
+                      },
+                      "verification_artifact_ids": [
+                        "artifact-runner-proof"
+                      ]
+                    }
+                  ],
+                  "application_os": null,
+                  "runner_os": {
+                    "family": "linux",
+                    "version": "6.1"
+                  },
+                  "observed_browsers": [
+                    {
+                      "location": "remote",
+                      "framework": "selenium",
+                      "protocol": "webdriver",
+                      "engine": "webkit",
+                      "brand": "safari",
+                      "version": "18.5",
+                      "channel": "stable",
+                      "browser_os": {
+                        "family": "macos",
+                        "version": "15.5",
+                        "architecture": "arm64"
+                      },
+                      "provider_id": "browser-provider-macos-grid",
+                      "provider_revision_id": "browser-provider-macos-grid-r1",
+                      "provider_session_id": "opaque-provider-session",
+                      "capabilities_artifact_id": "artifact-webdriver-capabilities",
+                      "context": {
+                        "headless": false,
+                        "viewport": {
+                          "width": 1440,
+                          "height": 900
+                        }
+                      },
+                      "verification_artifact_ids": [
+                        "artifact-real-browser-proof"
+                      ],
+                      "observed_at": "2026-12-10T00:00:00Z"
+                    }
+                  ],
+                  "execution_ids": [
+                    "exec-safari-1"
+                  ],
+                  "artifact_ids": [
+                    "artifact-report-1",
+                    "artifact-webdriver-capabilities"
+                  ],
+                  "checkpoint_ids": [],
+                  "framework_retry_count": 0,
+                  "test_counts": {
+                    "total": 1,
+                    "passed": 1,
+                    "failed": 0,
+                    "skipped": 0
+                  },
+                  "coverage": {
+                    "test_inventory_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "shard": {
+                      "index": 1,
+                      "count": 1
+                    },
+                    "framework_version": "synthetic-pytest-version",
+                    "complete": true
+                  },
+                  "exit_code": 0,
+                  "error_code": null,
+                  "cleanup": {
+                    "state": "completed",
+                    "provider_session_ids": [
+                      "opaque-provider-session"
+                    ],
+                    "evidence_artifact_ids": [
+                      "artifact-session-quit"
+                    ],
+                    "reason": null
+                  },
+                  "started_at": "2026-12-10T00:00:00Z",
+                  "finished_at": "2026-12-10T00:00:00Z"
+                }
+              ],
+              "flaky": false,
+              "component_workspaces": [
+                {
+                  "component_key": "runner",
+                  "role": "test_runner",
+                  "workspace_id": "ws-attempt-1",
+                  "sandbox_id": "sb-attempt-1",
+                  "plan_id": "plan-safari-runner"
+                }
+              ],
+              "execution_ids": [
+                "exec-safari-1"
+              ],
+              "artifact_ids": [
+                "artifact-report-1"
+              ],
+              "checkpoint_ids": [],
+              "error_code": null,
+              "started_at": "2026-12-10T00:00:00Z",
+              "finished_at": "2026-12-10T00:00:00Z"
+            }
+          ],
+          "summary": {
+            "required_total": 1,
+            "required_passed": 1,
+            "required_failed": 0,
+            "required_unsupported": 0,
+            "required_unverified": 0,
+            "required_pending": 0,
+            "required_cancelled": 0,
+            "required_skipped": 0,
+            "optional_failed": 0,
+            "all_passed": true
+          },
+          "created_at": "2026-12-10T00:00:00Z",
+          "finished_at": "2026-12-10T00:00:00Z",
+          "version": 1
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": true
+    },
+    {
+      "name": "passed_browser_attempt_requires_observation",
+      "tool": "test_run_get",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "test_run_id": "run-passed",
+          "project_id": "prj-target",
+          "test_plan_id": "testplan-browser",
+          "test_plan_revision_id": "testplanrev-001",
+          "preview_id": "preview-blocked",
+          "state": "completed",
+          "outcome": "all_passed",
+          "project_revision_manifest_id": "prjmanifest-suite-001",
+          "dependency_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "desired_preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "jobs": [
+            {
+              "job_id": "job-passed",
+              "test_run_id": "run-passed",
+              "cell_id": "cell-safari",
+              "cell_plan_id": "cellplan-safari",
+              "required": true,
+              "capability_status": "supported",
+              "state": "passed",
+              "attempts": [
+                {
+                  "attempt_id": "attempt-safari-1",
+                  "attempt_number": 1,
+                  "state": "passed",
+                  "browser_required": true,
+                  "component_workspaces": [
+                    {
+                      "component_key": "runner",
+                      "role": "test_runner",
+                      "workspace_id": "ws-attempt-1",
+                      "sandbox_id": "sb-attempt-1",
+                      "plan_id": "plan-safari-runner"
+                    }
+                  ],
+                  "observed_components": [
+                    {
+                      "component_key": "runner",
+                      "role": "test_runner",
+                      "plan_id": "plan-safari-runner",
+                      "runtime_instance_id": "runtime-local",
+                      "template_revision_id": "tplrev-selenium-001",
+                      "os": {
+                        "family": "linux",
+                        "version": "6.1"
+                      },
+                      "verification_artifact_ids": [
+                        "artifact-runner-proof"
+                      ]
+                    }
+                  ],
+                  "application_os": null,
+                  "runner_os": {
+                    "family": "linux",
+                    "version": "6.1"
+                  },
+                  "observed_browsers": [],
+                  "execution_ids": [
+                    "exec-safari-1"
+                  ],
+                  "artifact_ids": [
+                    "artifact-report-1",
+                    "artifact-webdriver-capabilities"
+                  ],
+                  "checkpoint_ids": [],
+                  "framework_retry_count": 0,
+                  "test_counts": {
+                    "total": 1,
+                    "passed": 1,
+                    "failed": 0,
+                    "skipped": 0
+                  },
+                  "coverage": {
+                    "test_inventory_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "shard": {
+                      "index": 1,
+                      "count": 1
+                    },
+                    "framework_version": "synthetic-pytest-version",
+                    "complete": true
+                  },
+                  "exit_code": 0,
+                  "error_code": null,
+                  "cleanup": {
+                    "state": "completed",
+                    "provider_session_ids": [
+                      "opaque-provider-session"
+                    ],
+                    "evidence_artifact_ids": [
+                      "artifact-session-quit"
+                    ],
+                    "reason": null
+                  },
+                  "started_at": "2026-12-10T00:00:00Z",
+                  "finished_at": "2026-12-10T00:00:00Z"
+                }
+              ],
+              "flaky": false,
+              "component_workspaces": [
+                {
+                  "component_key": "runner",
+                  "role": "test_runner",
+                  "workspace_id": "ws-attempt-1",
+                  "sandbox_id": "sb-attempt-1",
+                  "plan_id": "plan-safari-runner"
+                }
+              ],
+              "execution_ids": [
+                "exec-safari-1"
+              ],
+              "artifact_ids": [
+                "artifact-report-1"
+              ],
+              "checkpoint_ids": [],
+              "error_code": null,
+              "started_at": "2026-12-10T00:00:00Z",
+              "finished_at": "2026-12-10T00:00:00Z"
+            }
+          ],
+          "summary": {
+            "required_total": 1,
+            "required_passed": 1,
+            "required_failed": 0,
+            "required_unsupported": 0,
+            "required_unverified": 0,
+            "required_pending": 0,
+            "required_cancelled": 0,
+            "required_skipped": 0,
+            "optional_failed": 0,
+            "all_passed": true
+          },
+          "created_at": "2026-12-10T00:00:00Z",
+          "finished_at": "2026-12-10T00:00:00Z",
+          "version": 1
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "safari_cannot_be_observed_on_linux",
+      "tool": "test_run_get",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "test_run_id": "run-passed",
+          "project_id": "prj-target",
+          "test_plan_id": "testplan-browser",
+          "test_plan_revision_id": "testplanrev-001",
+          "preview_id": "preview-blocked",
+          "state": "completed",
+          "outcome": "all_passed",
+          "project_revision_manifest_id": "prjmanifest-suite-001",
+          "dependency_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "desired_preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "jobs": [
+            {
+              "job_id": "job-passed",
+              "test_run_id": "run-passed",
+              "cell_id": "cell-safari",
+              "cell_plan_id": "cellplan-safari",
+              "required": true,
+              "capability_status": "supported",
+              "state": "passed",
+              "attempts": [
+                {
+                  "attempt_id": "attempt-safari-1",
+                  "attempt_number": 1,
+                  "state": "passed",
+                  "browser_required": true,
+                  "component_workspaces": [
+                    {
+                      "component_key": "runner",
+                      "role": "test_runner",
+                      "workspace_id": "ws-attempt-1",
+                      "sandbox_id": "sb-attempt-1",
+                      "plan_id": "plan-safari-runner"
+                    }
+                  ],
+                  "observed_components": [
+                    {
+                      "component_key": "runner",
+                      "role": "test_runner",
+                      "plan_id": "plan-safari-runner",
+                      "runtime_instance_id": "runtime-local",
+                      "template_revision_id": "tplrev-selenium-001",
+                      "os": {
+                        "family": "linux",
+                        "version": "6.1"
+                      },
+                      "verification_artifact_ids": [
+                        "artifact-runner-proof"
+                      ]
+                    }
+                  ],
+                  "application_os": null,
+                  "runner_os": {
+                    "family": "linux",
+                    "version": "6.1"
+                  },
+                  "observed_browsers": [
+                    {
+                      "location": "remote",
+                      "framework": "selenium",
+                      "protocol": "webdriver",
+                      "engine": "webkit",
+                      "brand": "safari",
+                      "version": "18.5",
+                      "channel": "stable",
+                      "browser_os": {
+                        "family": "linux",
+                        "version": "15.5",
+                        "architecture": "arm64"
+                      },
+                      "provider_id": "browser-provider-macos-grid",
+                      "provider_revision_id": "browser-provider-macos-grid-r1",
+                      "provider_session_id": "opaque-provider-session",
+                      "capabilities_artifact_id": "artifact-webdriver-capabilities",
+                      "context": {
+                        "headless": false,
+                        "viewport": {
+                          "width": 1440,
+                          "height": 900
+                        }
+                      },
+                      "verification_artifact_ids": [
+                        "artifact-real-browser-proof"
+                      ],
+                      "observed_at": "2026-12-10T00:00:00Z"
+                    }
+                  ],
+                  "execution_ids": [
+                    "exec-safari-1"
+                  ],
+                  "artifact_ids": [
+                    "artifact-report-1",
+                    "artifact-webdriver-capabilities"
+                  ],
+                  "checkpoint_ids": [],
+                  "framework_retry_count": 0,
+                  "test_counts": {
+                    "total": 1,
+                    "passed": 1,
+                    "failed": 0,
+                    "skipped": 0
+                  },
+                  "coverage": {
+                    "test_inventory_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "shard": {
+                      "index": 1,
+                      "count": 1
+                    },
+                    "framework_version": "synthetic-pytest-version",
+                    "complete": true
+                  },
+                  "exit_code": 0,
+                  "error_code": null,
+                  "cleanup": {
+                    "state": "completed",
+                    "provider_session_ids": [
+                      "opaque-provider-session"
+                    ],
+                    "evidence_artifact_ids": [
+                      "artifact-session-quit"
+                    ],
+                    "reason": null
+                  },
+                  "started_at": "2026-12-10T00:00:00Z",
+                  "finished_at": "2026-12-10T00:00:00Z"
+                }
+              ],
+              "flaky": false,
+              "component_workspaces": [
+                {
+                  "component_key": "runner",
+                  "role": "test_runner",
+                  "workspace_id": "ws-attempt-1",
+                  "sandbox_id": "sb-attempt-1",
+                  "plan_id": "plan-safari-runner"
+                }
+              ],
+              "execution_ids": [
+                "exec-safari-1"
+              ],
+              "artifact_ids": [
+                "artifact-report-1"
+              ],
+              "checkpoint_ids": [],
+              "error_code": null,
+              "started_at": "2026-12-10T00:00:00Z",
+              "finished_at": "2026-12-10T00:00:00Z"
+            }
+          ],
+          "summary": {
+            "required_total": 1,
+            "required_passed": 1,
+            "required_failed": 0,
+            "required_unsupported": 0,
+            "required_unverified": 0,
+            "required_pending": 0,
+            "required_cancelled": 0,
+            "required_skipped": 0,
+            "optional_failed": 0,
+            "all_passed": true
+          },
+          "created_at": "2026-12-10T00:00:00Z",
+          "finished_at": "2026-12-10T00:00:00Z",
+          "version": 1
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "passed_job_requires_attempt",
+      "tool": "test_run_get",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "test_run_id": "run-passed",
+          "project_id": "prj-target",
+          "test_plan_id": "testplan-browser",
+          "test_plan_revision_id": "testplanrev-001",
+          "preview_id": "preview-blocked",
+          "state": "completed",
+          "outcome": "all_passed",
+          "project_revision_manifest_id": "prjmanifest-suite-001",
+          "dependency_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "desired_preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "jobs": [
+            {
+              "job_id": "job-passed",
+              "test_run_id": "run-passed",
+              "cell_id": "cell-safari",
+              "cell_plan_id": "cellplan-safari",
+              "required": true,
+              "capability_status": "supported",
+              "state": "passed",
+              "attempts": [],
+              "flaky": false,
+              "component_workspaces": [
+                {
+                  "component_key": "runner",
+                  "role": "test_runner",
+                  "workspace_id": "ws-attempt-1",
+                  "sandbox_id": "sb-attempt-1",
+                  "plan_id": "plan-safari-runner"
+                }
+              ],
+              "execution_ids": [
+                "exec-safari-1"
+              ],
+              "artifact_ids": [
+                "artifact-report-1"
+              ],
+              "checkpoint_ids": [],
+              "error_code": null,
+              "started_at": "2026-12-10T00:00:00Z",
+              "finished_at": "2026-12-10T00:00:00Z"
+            }
+          ],
+          "summary": {
+            "required_total": 1,
+            "required_passed": 1,
+            "required_failed": 0,
+            "required_unsupported": 0,
+            "required_unverified": 0,
+            "required_pending": 0,
+            "required_cancelled": 0,
+            "required_skipped": 0,
+            "optional_failed": 0,
+            "all_passed": true
+          },
+          "created_at": "2026-12-10T00:00:00Z",
+          "finished_at": "2026-12-10T00:00:00Z",
+          "version": 1
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "sandbox_deadline_and_raw_provider_state",
+      "tool": "sandbox_get",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "sandbox_id": "sb-paused",
+          "state": "hibernated",
+          "guest_agent_ready": false,
+          "version": 2,
+          "runtime_instance_id": "runtime-e2b",
+          "provider_kind": "e2b_runtime",
+          "provider_sandbox_id": "e2b-opaque-instance",
+          "provider_state": "paused",
+          "plan_id": "plan-001",
+          "template_revision_id": "tplrev-001",
+          "hard_expires_at": "2026-12-11T00:00:00Z",
+          "provider_paused_expires_at": "2026-12-10T12:00:00Z",
+          "expires_at": "2026-12-11T00:00:00Z"
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": true
+    },
+    {
+      "name": "blocked_matrix_has_no_fake_executable_plan",
+      "tool": "test_matrix_preview",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "preview_id": "preview-blocked",
+          "project_id": "prj-target",
+          "test_plan_id": "testplan-browser",
+          "test_plan_revision_id": "testplanrev-001",
+          "test_plan_version": 1,
+          "project_revision_manifest_id": "prjmanifest-suite-001",
+          "dependency_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "cells": [
+            {
+              "cell_id": "cell-safari",
+              "cell_plan_id": "cellplan-safari",
+              "selections": [],
+              "required": true,
+              "target_id": "target-app",
+              "target_version": 1,
+              "target_spec_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "suite": {
+                "kind": "test_suite",
+                "test_suite_id": "suite-webdriver",
+                "test_suite_revision_id": "suite-webdriver-r1"
+              },
+              "primary_runner_component_key": "runner",
+              "primary_runner_plan_id": null,
+              "target_route": null,
+              "capability_status": "unverified",
+              "reasons": [
+                "No authorized endpoint"
+              ],
+              "environment_plans": [
+                {
+                  "component_key": "runner",
+                  "role": "test_runner",
+                  "plan_id": null,
+                  "environment_resolution": {
+                    "status": "blocked",
+                    "selected_plan_id": null,
+                    "candidate_template_revision_ids": [],
+                    "reasons": [
+                      "Authorized macOS endpoint is not configured"
+                    ],
+                    "required_action": "configure_provider",
+                    "missing_capabilities": [
+                      "safari.macos.webdriver"
+                    ],
+                    "evidence": []
+                  },
+                  "capability_status": "unverified",
+                  "reasons": [
+                    "No live browser capabilities"
+                  ],
+                  "runtime_instance_id": null,
+                  "profile_revision_id": "profile-linux-selenium-runner-r1",
+                  "template_revision_id": null,
+                  "browser_execution": null,
+                  "resource_limits": null,
+                  "service_bindings": [],
+                  "evidence_artifact_ids": []
+                }
+              ]
+            }
+          ],
+          "raw_combination_count": 1,
+          "final_cell_count": 1,
+          "excluded_combinations": [],
+          "resolver_version": "3.0",
+          "catalog_revision": "catalog-r1",
+          "capability_revision": "capabilities-r1",
+          "budget": {
+            "max_cells": 20,
+            "parallelism_limit": 2,
+            "max_platform_attempts": 2,
+            "timeout_seconds": 1800
+          },
+          "required_supported": 0,
+          "required_unsupported": 0,
+          "required_unverified": 1,
+          "preview_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "created_at": "2026-12-10T00:00:00Z",
+          "expires_at": "2026-12-10T00:10:00Z"
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": true
+    },
+    {
+      "name": "suite_registration_result_from_operation",
+      "tool": "operation_get",
+      "value": {
+        "status": "ok",
+        "request_id": "synthetic-output-case",
+        "data": {
+          "operation_id": "op-import-suite-001",
+          "state": "succeeded",
+          "status_uri": "microvm://operations/op-import-suite-001",
+          "resource_id": "source-suite",
+          "progress_percent": 100,
+          "created_at": "2026-12-10T00:00:00Z",
+          "completed_at": "2026-12-10T00:00:00Z",
+          "error_code": null,
+          "error_message": null,
+          "result_source_import": {
+            "project_id": "prj-target",
+            "source_id": "source-suite",
+            "source_revision_id": "suiterev-001",
+            "project_revision_manifest_id": "prjmanifest-suite-001",
+            "test_suite_id": "suite-e2e",
+            "test_suite_revision_id": "suiterev-001"
+          }
+        },
+        "error": null,
+        "warnings": []
+      },
+      "expected_valid": true
+    }
+  ]
+}

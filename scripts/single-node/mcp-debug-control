@@ -1,0 +1,75 @@
+#!/bin/bash
+# Optional workstation-only control. Do not install in the management VM.
+set -euo pipefail
+umask 077
+ulimit -c 0
+export PATH=/usr/bin:/bin
+cd -P -- "$(dirname -- "$0")"
+[[ $PWD == "$HOME/.local/state/runisle-v4-single-00611/mcp-debug" && $(stat -c %u:%a .) == "$UID:700" ]]
+unit=runisle-v4-debug-mcp.service
+description=RunIsle-private-debug-mcp
+host=192.168.100.170:18897
+service(){ systemctl --user "$@"; }
+property(){ service show "$unit" -p "$1" --value; }
+owned(){
+    [[ $(property Description) == "$description" && $(property WorkingDirectory) == "$PWD" && $(property ExecStart) == *"path=$PWD/debug-proxy ;"* ]]
+}
+flag(){
+    [[ -f enabled && ! -L enabled && $(stat -c %u:%a:%h enabled) == "$UID:600:1" ]] && printf '%s\n' "$host" | cmp -s - enabled
+}
+source_cidr(){ sha256sum --quiet -c SHA256SUMS && ./debug-proxy debug-source; }
+listening(){ ss -Hltnp 'sport = :18897'; }
+ready(){
+    local pid rows
+    owned && service is-active --quiet "$unit" || return 1
+    pid=$(property MainPID)
+    [[ $pid =~ ^[1-9][0-9]*$ && /proc/$pid/exe -ef "$PWD/debug-proxy" ]] || return 1
+    rows=$(listening)
+    [[ $rows == *"$host "* && $rows != *$'\n'* && $rows == *"pid=$pid,"* ]]
+}
+start(){
+    if [[ ! -e enabled && ! -L enabled ]];then echo disabled;return 0;fi
+    flag || return 2
+    source_cidr >/dev/null
+    if [[ $(property LoadState) == not-found ]];then
+        test -z "$(listening)"
+        systemd-run --user --quiet --collect --unit="$unit" --description="$description" --service-type=exec \
+          -p Restart=on-failure -p RestartSec=4s -p UMask=0077 -p NoNewPrivileges=true -p LimitCORE=0 \
+          -p StandardOutput=null -p StandardError=null -p TimeoutStopSec=50s -p "WorkingDirectory=$PWD" "$PWD/debug-proxy" debug-mcp
+    else
+        owned || return 4
+        service start "$unit"
+    fi
+    for i in {1..20};do if ready;then echo "http://$host/mcp";return 0;fi;sleep .2;done
+    echo 'MCP debug endpoint unavailable' >&2
+    return 5
+}
+stop(){
+    if [[ $(property LoadState) != not-found ]];then
+        owned || return 4
+        service stop "$unit"
+    fi
+    test -z "$(listening)"
+}
+exec 9<.
+flock -w 55 9
+case "${1:-status}" in
+    enable)
+        source_cidr >/dev/null
+        if [[ ! -e enabled && ! -L enabled ]];then
+            [[ $(property LoadState) == not-found && -z $(listening) ]]
+            (set -C;printf '%s\n' "$host" >enabled)
+        fi
+        start ;;
+    disable)
+        if [[ -e enabled || -L enabled ]];then flag || exit 2;rm -- enabled;fi
+        stop;echo disabled ;;
+    start) start ;;
+    stop) stop ;;
+    source) source_cidr ;;
+    status)
+        if flag && source_cidr >/dev/null && ready;then echo "http://$host/mcp"
+        elif [[ ! -e enabled && ! -L enabled && $(property LoadState) = not-found ]];then echo disabled
+        else echo 'Check debug flag and user unit' >&2;exit 1;fi ;;
+    *) echo "usage: control enable|disable|start|stop|status|source" >&2; exit 2 ;;
+esac

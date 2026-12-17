@@ -1,0 +1,26 @@
+[Unit]
+Description=RunIsle dedicated local PostgreSQL 17
+After=local-fs.target
+RequiresMountsFor=/opt/runisle-postgres
+ConditionPathExists=/opt/runisle-postgres/var/lib/postgresql/data/PG_VERSION
+
+[Service]
+Type=exec
+RootDirectory=/opt/runisle-postgres
+MountAPIVFS=yes
+User=ridb
+Group=ridb
+Environment=PATH=/usr/local/bin:/bin:/usr/bin LC_ALL=C
+UMask=0077
+LimitCORE=0
+ExecStartPre=/usr/local/bin/pg_controldata /var/lib/postgresql/data
+ExecStart=/usr/local/bin/postgres -D /var/lib/postgresql/data -c listen_addresses=127.0.0.1 -c port=5432 -c unix_socket_directories=/var/lib/postgresql -c max_connections=96 -c shared_buffers=128MB -c log_statement=none -c log_min_error_statement=panic
+KillSignal=SIGINT
+KillMode=mixed
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=30s
+
+[Install]
+WantedBy=multi-user.target

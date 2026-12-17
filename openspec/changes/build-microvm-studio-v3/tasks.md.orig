@@ -1,0 +1,112 @@
+# Tasks
+
+按下列依赖顺序实施。任务同时覆盖对应的接口、测试与需要同步的用户文档。以 `docs/ACCEPTANCE.md` 和 `checklists/requirements.csv` 核对上线和端到端验收，以 `specs/` 核对行为；状态更新附可定位证据。
+
+## 恢复实施（2026-12-11）
+
+主目录已合入数据库迁移 `0001`–`0019`、`0021`–`0027`、`0029`、`0031`。`0026` 基线使用真实 PostgreSQL 和 Linux Firefox 的 `bash scripts/test-control-plane.sh` 退出 `0`。后续硬期限与平台重试各有定向回归，已通过 `kvm2` 的 Jailer 恢复盘、多镜像路由和 Rocky 跨节点恢复实测。132 个工具的原始合同 SHA-256 为 `bfa5ad2c970aa53d7a0eb082a8dc711b2130bd08d5d76c512a298b8ef536ac52`。 [控制面](../../../reports/control-plane.md) · [硬期限](../../../reports/hard-expiry.md) · [跨节点恢复](../../../reports/rocky-cross-node.md)
+
+| 接手范围 | 当前证据和剩余步骤 |
+| --- | --- |
+| Native 快照与 E2B 生命周期（3.3、3.6、3.9） | `0013` 已合入。真实 Firecracker v1.16.2 完整快照恢复和 PostgreSQL 操作重领通过。`kvm2` 上的独立 Ubuntu 来宾已部署 E2B Embed v0.32.0，官方冒烟、Python SDK 暂停恢复和产品 REST/MCP 创建、执行及终止回执均已实测。[Native 测试](../../../reports/native-runtime.md) · [E2B 测试](../../../reports/e2b-runtime.md) |
+| 产品 TestRun（4.6、4.8、4.12） | `kvm2` 已验证单镜像和多镜像三引擎、依赖就绪、取消、并发分片和回收。`0019` 已接固定失败复跑预检。`0021` 验证 Linux Firefox 远程 WebDriver。生产 Jailer 多 Guest、完整产物和其余远端浏览器继续验收。 [TestRun 测试](../../../reports/native-test-run.md) · [多镜像](../../../reports/native-dag.md) · [WebDriver 测试](../../../reports/webdriver.md) |
+| AgentTask、三方合并、知识库（4.1、4.3） | 已合入 `0015`–`0017`，完成私有任务工作区、取消/重试、文件三方合并和本地版本知识索引。后续验收见 4.1、4.3。 |
+
+后续实施以主目录为基线。当前重点包括 E2B 产品生命周期、多镜像调度、剩余控制台入口、整体验收和交付 ZIP。真实 Safari/macOS 和 Windows 验收需要获授权的 WebDriver 节点。 [部署手册](../../../docs/DEPLOYMENT.md)
+
+当前工程目录没有 Git 元数据。`CHECKSUMS.sha256` 来自原规格包，现有 `README.md` 和 `docs/DEPLOYMENT.md` 已更新为实施文档，与该历史清单的摘要不同。最终打包时为当前源码生成独立校验清单。
+
+## 1. 共享基础和身份
+
+- [x] 1.1 写环境探测和 `versions.lock.json`，锁 Go/PostgreSQL/Node/pnpm、MCP、Provider/Guest、浏览器与模板来源。记录环境探测、锁文件和现有规格包校验；后续各接入步骤补齐实际版本及许可。（OPS-01、INF-01）
+  - 已复查本机和 `kvm2`，实测完整复制及原 ZIP 内 39 个文件的摘要。新增制品继续随实现更新版本锁。[环境报告](../../../ENVIRONMENT_REPORT.md) · [版本锁](../../../versions.lock.json) · [探测脚本](../../../scripts/check-environment.sh)
+- [x] 1.2 建可启动 Go 控制面和 worker、配置、健康端点、PostgreSQL 迁移与租户约束。空数据库迁移、二次启动和更新/读取同一记录的集成验证。证据见 `reports/control-plane.md`。（IAM-01、OPS-01）
+- [ ] 1.3 实现用户、租户、成员角色、API Key 和 Secret 引用、配额及审计。验证过期 key、撤权、跨租户、配额并发、审计脱敏与操作授权。（IAM-01）
+  - 已验证基础租户和角色权限、凭证撤销与重放、并发配额和审计。完整 Secret 管理、细粒度权限配置和运维恢复仍待补齐。[控制面报告](../../../reports/control-plane.md)
+- [ ] 1.4 实现持久 operation、CAS、幂等键、任务租约、outbox、取消和恢复接口，接通分页、类型化错误、日志与指标。实测 worker 重启、任务重投、失回执和过期派发。（IAM-01、LIFE-01）
+  - 已验证持久操作、租约与 fencing、outbox、进程重启续办、幂等重放和创建回执丢失。更广的生命周期协作与监控和故障验收仍开放。[控制面报告](../../../reports/control-plane.md) · [部署复验](../../../reports/deployment.md)
+- [x] 1.5 建立领域 wire 和 OpenAPI 3.1 的统一契约验证，接通初始 REST 类型层，锁定测试入口。用可用的 SDK/JSON Schema 校验器验证 required、enum、附加字段、统一错误与 HTTP 层封装。（MCP-01、MCP-02、UI-01）
+  - `TestCatalogueProjectWire` 和 `TestPostgresControlPlaneHTTP` 覆盖初始契约校验与 `/api/v1/openapi.json`。全接口类型与业务覆盖仍按后续任务验收。
+- [x] 1.6 接入 React/Vite 与 shadcn `dashboard-01`、Sidebar Blocks，保存来源、版本和许可。验证构建、登录、权限限定的空态和桌面/手机导航，之后随业务模块接真实页面。（UI-01）
+  - 真实管理台验证登录、跨租户拒绝、未配置 Runtime 空态、桌面和 390px 手机导航。[模板来源](../../../frontend/NOTICE.md) · [测试报告](../../../reports/management-console.md)
+
+## 2. 项目、同步和持久化
+
+已取得分块增量、非 Git 多来源、逻辑工作区、租约、checkpoint、恢复和归档导出的本机 HTTP 证据。详见 `reports/workspace-storage.md`。
+
+- [ ] 2.1 实现 Project CRUD、归档/保留、ACL、来源关系、五种身份，以及 Web/REST 列出、撤销、CAS 重绑和 `project_get.data.identities`。以项目 ID 与审计验证目录移动、同 URL、同名/内容、撤权和跨租户判定。（PROJ-01、PROJ-02）
+  - Chromium 实测项目身份核验、撤销及原工作区继续可读，REST 确认旧 manifest 不再匹配及跨租户拒绝。其余身份来源和保留策略继续验收。 [控制台](../../../reports/management-console.md)
+  - PostgreSQL、REST 与 MCP 核验平台发布 manifest、登记 suite 和已验证 Git 的 CAS、错误证明、同仓库多项目歧义、撤销重绑及跨租户隔离。Connector 独立凭据、外部系统登记与可移植签名证明继续验收。 [身份证据](../../../reports/environments.md) · [向量](../../../reports/acceptance-vectors.md)
+- [ ] 2.2 实现受限 Git 来源探测、实例/alias ID 与多 remote/fork/upstream 解析，分离远端状态、授权项目匹配和同步。执行 32 个 Git 向量及空库、权限、断网、ref、重定向、LFS 和 submodule 负向用例。（REPO-01、REPO-02）
+  - 匿名 HTTPS 探测以真实 Git/回环 TLS 验证空库、已存 ref、缺 ref、权限及连接状态。GitHub Cloud 别名用公开 API fixture 验证。私有凭据、SSH/多实例和完整向量待交付。[结果](../../../reports/repository-sync.md)
+- [ ] 2.3 实现 Connector、授权根、忽略与秘密预览、上传会话、受控归档及 Git 缺失对象传输。测授权和大小限制、文件变动/断点续传、无 Connector 与同步字节。记录安装、目录授权和导入步骤。（SYNC-01、SYNC-02）
+- [ ] 2.4 实现多来源版本与内容对象发布、Git index 与 dirty overlay、非 Git manifest 与删除墓碑。中断、已确认旧版本、哈希冲突、三方变化、binary/Unicode/链接与未推送对象往返验证。（SYNC-01、SYNC-02）
+  - 本地 Connector 已验证授权目录预览、非 Git 对象断点续传、原版本零上传、删除墓碑和业务 Session 恢复。Git 支持本机脱敏采集及离线恢复 HEAD、index 和工作树。已通过 Connector 暂存与 MCP `project_import` 发布 Git 聚合来源，并验证 MCP plan、REST apply 和 MCP 重放。实测相邻提交将 2,098,896 字节的完整 pack 按缺失对象上传 612 字节，重复暂存上传 0 字节。`kvm2` 两台 Native Guest 从固定来源恢复 HEAD、index 和 dirty 文件，并实际验证分支引用隔离。完整远端和实例支持、E2B Git 物化、LFS/submodule 及 32 个 Git 向量继续跟踪。[平台 Git 测试](../../../reports/git-connector-source.md) · [实机报告](../../../reports/native-runtime.md) · [使用文档](../../../docs/CONNECTOR_USAGE.md) · [同步报告](../../../reports/repository-sync.md)
+- [x] 2.5 实现独立 Workspace、完整复制、版本读取/diff、checkpoint、CAS sync、restore 和 export。注入对象/事务失败，验证没有半版本，旧 checkpoint、generation、保留和独立副本真实可恢复。（WS-01、PROJ-01）
+  - 节点本地业务存储验证了两写者、缺块、过期提交回滚、重启后的独立副本与导出字节完整性。Guest 和跨节点验收见 3.7、3.12。[测试报告](../../../reports/workspace-storage.md)
+- [ ] 2.6 实现工作区写入租约、epoch 检查和不确定附件状态。用旧写者、并发重挂请求及受控恢复副本核验存储接收端，校验重复发布和无引用 GC。（WS-01、STORE-01）
+- [x] 2.7 实现业务 Session 映射、列表、切换、解绑、关闭与旧工作区保留。测试连接重建、缺 external ref、多个候选、绑定冲突与并行 CAS，接通项目、会话和工作区页面状态。（SES-01、UI-01）
+  - REST/MCP 及 Chromium 实测通过创建、继续旧 Workspace、冲突、显式重绑、解绑和关闭。检查原 Workspace 保留和跨租户拒绝。Guest 编排继续跟踪 3.12。 [测试报告](../../../reports/sessions.md)
+
+## 3. Runtime、镜像、环境与会话就绪
+
+3.2–3.9 的实现和契约验证先接通。涉及实际 Guest 的验收在 3.10 固定镜像构建和 5.2 获准的部署环境就绪后执行，证据补回对应任务。
+
+- [ ] 3.1 建立 RuntimeProvider、实例身份、能力及版本证据、真实 readiness 和资源对账；显式开发 Mock 独立。验证不支持能力、归属检查、超时后重查和未验证状态。（RUNTIME-01、INF-01）
+- [ ] 3.2 接 E2B 固定 Embed 公开 API 与 envd，实现实际建 VM、精确 build、连接、执行/文件/PTY、预览与终止。验证令牌权限、实际 Guest 版本和 A/B build 移动别名回归；按实际部署资料记录探测与版本。（VM-01、RUNTIME-01）
+  - 已接入持久化 Sandbox 创建、连接、重查、终止及 envd argv 执行。验收证据由 `TestPostgresRuntimeHTTP`、`TestE2BOwnershipProofAndProviderTransport` 和 `TestEnvdCompletionFrames` 覆盖 PostgreSQL、权限、断连、帧和输出确认。Provider HTTP 由锁定报文夹具模拟。
+  - 真实 Embed 验证同一模板的两个固定 build、团队凭证、产品创建和 readiness、MCP argv、文件范围读取、REST CAS 写入以及终止回执。PTY 和 Preview 仍待验。 [E2B 测试报告](../../../reports/e2b-runtime.md)
+- [ ] 3.3 实现 E2B pause/resume、snapshot/fork、provider 保留和独立 admin 能力映射。用 E2B 实机验证暂停/恢复/终止与状态语义，证据覆盖租户访问管理边界。（VM-02、LIFE-01、RUNTIME-01）
+  - `0018` 实机验证暂停保留、`HIBERNATED`、恢复后新 incarnation、tmpfs 状态和终止回执。真实 PostgreSQL 验证失回执后重领及旧 worker 拒绝。显式 snapshot/fork、文件休眠和 admin 能力映射待验。 [实机报告](../../../reports/e2b-runtime.md)
+- [ ] 3.4 实现 Native Host 注册/心跳/容量/维护/drain/placement、Jailer、限额、私有 API、raw 盘和启动清理。执行 KVM、Host/Guest 与资源隔离探测；失联触发 `UNKNOWN` 和对账。（INF-01、VM-01）
+  - `kvm2` 上生产 Jailer 的专用 UID/GID、挂载命名空间、cgroup 限额、Guest 执行和 Host Agent 重启回收通过。注册、维护、drain 和动态多 Host 调度继续跟踪。 [实机报告](../../../reports/native-runtime.md#jailer-专用-host-启动与恢复)
+- [ ] 3.5 实现 Native Guest Agent 与 Vsock 握手、命令作用域、进程/PTY/文件、指标、超时及进程树回收。真实 Guest 验证版本与字节、执行权限、限额、任务取消及传输重连。（VM-01、DEBUG-01）
+  - `0029` 在 `kvm2` 验证 Native Guest PTY、REST/MCP、字节游标、尺寸与重放。开发机真实 KVM 补验同租户隔离、关闭 worker 重启与后台子进程清理。真实 Chromium 经 `kvm2` 生产 Jailer 核验输入回执丢失、重连、移动尺寸和关闭。 [终端报告](../../../reports/native-pty.md)
+- [ ] 3.6 实现 Native resident pause、hibernate、快照/恢复/fork，验证驻留内存、退出、关联版本和磁盘一致性、重新认证以及不兼容拒绝。（VM-02）
+  - 主目录锁定 Firecracker/Jailer v1.16.2。本机和 `kvm2` 验证了同进程暂停恢复与 Vsock 重连。`0013` 的 Host Agent 实测验证源 VMM 退出、完整磁盘及内存读回、缺盘拒绝和新 Guest 身份。REST/MCP 及 worker 重领通过 PostgreSQL 回归。生产 Jailer 已单独验收，fork 继续跟踪。 [实机及回归报告](../../../reports/native-runtime.md)
+- [ ] 3.7 实现 Volume/附件、扩容、脱离、备份与业务 checkpoint 物化，核对 MMIO 前置挂载和物理 fencing。对 E2B 验证卷完整数据面和独占，实测未启用卷时的物化恢复。（STORE-01、WS-01）
+  - `0010` 在 Native 实机导入并导出 2,101,760 字节，摘要一致。`0018` 在真实 E2B 导入固定 checkpoint、执行 CAS 写入并验证归档导出。`0022` 实现从 Guest 读取普通文件并提交当前业务 checkpoint，实测 Native 跨 Sandbox 恢复及 E2B 暂停恢复后持久保存。卷全生命周期和多节点 fencing 待验。 [Native](../../../reports/native-runtime.md) · [E2B](../../../reports/e2b-runtime.md) · [Guest checkpoint](../../../reports/guest-workspace-checkpoint.md)
+- [ ] 3.8 实现 Runtime 网络和代理、DNS/双栈策略、授权预览和实例停止撤权。核验允许连接、过期令牌、越界重定向及管理面和元数据隔离。（NET-01、DEBUG-01）
+- [ ] 3.9 实现运行时间、idle、硬期限、绝对回收、休眠保留、自动恢复、提醒、续期与保留调度；验证折叠状态机与调度重启、重复投递、Host 掉线、保存失败和保留到期差异。（LIFE-01、VM-02）
+  - `0025` 分离服务器硬期限 worker，验证并发去重、原发起 key 撤销、进程重领、无终止证据保留 UNKNOWN。`kvm2` 用生产 Jailer 核对独立计时器、VMM 回收及恢复盘中的真实 Guest 文件。`0031` 已验证独立定时删除、修改和取消、提醒去重、已休眠 E2B 的删除协议，Native 实际回收，以及 Chromium 的策略设置与回收结果。累计运行、idle、提前保存和断联时的定时删除继续跟踪。 [硬期限报告](../../../reports/hard-expiry.md) · [定时删除报告](../../../reports/scheduled-deletion.md)
+- [ ] 3.10 实现 E2B/Native 模板构建、固定镜像、探测发布、模板和目录查询。真实构建并核验安装/默认/验证组合、摘要、失败和退役状态，保存构建日志与许可。（TPL-01、ENV-01）
+  - 已接版本化目录、固定 E2B build、Native 制品声明、Guest 观测证据与退役检查。该链路按本地 E2B 协议夹具验证。隔离构建服务、完整工具/浏览器组合及真实部署发布待验收。
+- [ ] 3.11 实现 Profile revisions、ProjectEnvironmentBinding CAS、history、可重复 fingerprint、分析约束及确定性计划，复核 scope 路径/目标、旧计划与并行工具链激活。用授权代码与浏览器实际版本验证选择、过期和隔离。（ENV-02、ENV-03、ENV-04）
+  - REST/MCP 已验证多 Runtime 的历史候选排序、有效绑定优先、同级歧义、依赖变化、归档检查和私有 Workspace 隔离。显式锁定独立保存其来源，复验探测与 Workspace 代次。`kvm2` 有目录路由双实例实证。目标授权与同镜像多版本的实际并行激活继续验收。 [环境报告](../../../reports/environments.md)
+- [ ] 3.12 串接 `session_open` 的三种恢复、增量同步、环境计划、Provider 创建和逐阶段 readiness。对已验证 Git/非 Git 项目执行新会话恢复和重复操作，核对 Workspace 哈希、Git index、上传统计和失败原因。（SES-02、SYNC-01、WS-01）
+  - `0023` 将 `session_open` 连到真实 Sandbox。`kvm2` 的 Native 流程核对新会话恢复 Git 分支、index 和 dirty 工作树。固定 Embed 上通过 Chromium 验证从会话启动到 Guest 就绪、重访和检查点保存。远端新 ref 获取与恢复仍待接通。 [会话报告](../../../reports/sessions.md) · [物化报告](../../../reports/native-runtime.md)
+
+## 4. 任务调试、浏览器测试、MCP 和全路由 UI
+
+- [ ] 4.1 实现并行 AgentTask/AgentRun、固定计划、测试日志、diff、任务取消重试、三方合并和受控 commit/push。真实并行实例修改同路径，验证分支和存储独立、CAS、冲突、未授权远端写入拒绝。（TASK-01、SYNC-02）
+  - 迁移 0015 新增私有 AgentTask/Run、每个尝试的 Workspace 与确认 checkpoint、固定环境计划、真实执行记录及再试。迁移 0016 通过共同项目基线和两个固定 checkpoint 计算文件冲突，按目标 generation 应用。迁移 0022 用真实 PostgreSQL/REST/MCP 验证任务取消时实际回收 Native 协议夹具的进程，并保存该进程产生的文件。Native 的普通 Guest 文件 writeback 已通过两 Sandbox 隔离与恢复验收。真实 AgentTask 双任务、Git index/commit 持久化及远端 push 继续跟踪。 [AgentTask](../../../reports/agent-tasks.md) · [合并](../../../reports/workspace-merge-knowledge.md) · [Guest checkpoint](../../../reports/guest-workspace-checkpoint.md)
+- [ ] 4.2 接通终端、文件、日志、进程、预览与指标管理界面，集成 Guest Delve/debugpy 与授权 DAP。执行实际断点、单步、栈和变量，验证版本不匹配、时间和清理限制。（DEBUG-01、DEBUG-02、UI-01）
+- [ ] 4.3 建版本知识库、来源可跳转、任务和依赖索引、检索范围、stale、重建和撤权清理。用两个独立 Project/Workspace 比较版本、秘密排除和撤销后查询，不引入必需外部模型。（KB-01）
+  - 迁移 0017 支持固定项目版本和私有 checkpoint 的正文、文档、依赖、Go 符号及任务/测试状态，查询保留来源、行号、哈希与 stale。已验证秘密排除、项目撤权及删除；知识页面、其他语言符号和全量验收继续跟踪。[使用文档](../../../docs/WORKSPACE_MERGE_AND_KNOWLEDGE_USAGE.md)
+- [ ] 4.4 实现 TestTarget 和 suite/assets 创建、归档/修改、TestPlan revision 及目标授权。验证 `empty` 起步经 workspace checkpoint 派生 suite、`target_only` 从新会话恢复，同 URL 隔离以及目标和凭证复核。（E2E-01）
+- [ ] 4.5 实现矩阵 preview、有效期、include/exclude、确定性 cell/component plan、必测集合、并发和预算。验证超限、过期、重复提交和能力不匹配，确认分配资源前已做检查。（E2E-02）
+  - `0009` 验证非 Git 测试资产、版本权限和矩阵展开。`0014` 接通 Native 单 Guest 执行预检，检查实际镜像、回环目标、预计资源和版本失效。多 Guest 服务路由和远程 Provider 待验。 [矩阵测试](../../../reports/test-matrix.md) · [产品实测](../../../reports/native-test-run.md)
+- [ ] 4.6 实现真实 Linux Playwright Chromium、Firefox、WebKit 镜像和同镜像/多镜像 DAG。运行应用/runner/依赖的受控就绪与清理，验证独立 attempt + component + port 路由、并发取消、测试数据、账号和产物路径。（E2E-03、E2E-04）
+  - 固定版本的 Chromium 151.0.7922.34、Playwright Firefox 153.0 和 WebKit 26.5 在 `kvm2` 通过同镜像和多镜像产品 TestRun。多镜像验证两构建、三 Guest 数据链、依赖超时、取消，以及两个 Chromium cell 的执行重叠和独立清理。并发取消、测试账户和生产 Jailer 多 Guest 继续验收。 [同镜像](../../../reports/native-test-run.md) · [多镜像](../../../reports/native-dag.md)
+- [ ] 4.7 实现 Generic WebDriver/Selenium、受控 Provider 页面/REST、认证引用与探测。验证会话实际 capabilities、协议不兼容、截图/日志、取消/quit/失联回收，保存真实 Safari/macOS 和 Windows 的端点验收或阻塞说明。（E2E-04）
+  - `0021` 通过真实 Firefox 162.0 与 geckodriver 0.37.1 验证能力、页面点击、截图字节和退出回执。取消、能力不符及访问边界有协议夹具证据。真实 macOS/Safari、Windows 与通用 Grid 需要获准的端点。 [测试报告](../../../reports/webdriver.md)
+- [ ] 4.8 实现 attempt、shard、结果/coverage/flaky、自动 retry_policy、Web/REST 由原 run 派生预检、run 取消与受控产物浏览。在 REST/授权 run resource 验证覆盖齐但有断言失败、阻塞、重试、缺 shard、过期下载和越权，保持工具响应字段兼容。（E2E-05）
+  - `0014` 接通 attempt、截图、环境证据、取消和租约耗尽。`0019` 的失败复跑固定原输入，`0027` 的自动尝试验证先确认回收再分配新副本，并保留原失败和 flaky。`kvm2` 上验证框架重试使用新浏览器上下文、断言失败有完整覆盖及缺分片时覆盖不完整，REST 与获授权 MCP 运行资源读回一致。固定失败复跑实机和完整报告、日志产物继续验收。 [TestRun 测试](../../../reports/native-test-run.md) · [分片实测](../../../reports/native-dag.md#并发分片与框架重试)
+- [ ] 4.9 接通官方 MCP SDK 双传输与两个协议 profile、resources/templates/prompts、认证与审计。使用真实 client 核验现代 discover、legacy initialize、版本拒绝和 stdio 协议、重连到同业务会话。（MCP-01）
+  - SDK v1.9.1、双传输和两个 profile 已核验。已验证资源模板、全部 10 个 Prompt 的发现、租户隔离、撤权、现代 HTTP 断连取消和业务 Session 重连。订阅通知仍待接通。 [测试报告](../../../reports/mcp.md)
+- [ ] 4.10 将 132 个工具及错误/权限/操作挂接真实服务，保留原 95 个及原 49 个。逐项验证 schema 和成功/拒绝/不支持，运行 Git、环境、无 Git E2E、Connector 缺失及 `test_run_get` → 锁定输入/`include_only` → preview/start 失败环境复用流程。（MCP-02）
+  - 接线覆盖项目、会话、工作区、运行时、环境、测试预检及 Git 同步。含工作区准备、恢复和导出的 `0024` 基线，无 Runtime 的管理员经双协议双传输均枚举 77 个已接工具。其余按授权和 Provider 能力启用。原 132 个 schema 保留，未接线的工具和完整使用路径继续跟踪。 [集成测试](../../../internal/httpapi/mcp_integration_test.go) · [工作区工具](../../../reports/workspace-tools.md)
+- [ ] 4.11 完成 `docs/UI_DESIGN.md` 的全路由，包括项目、会话、工作区、任务、知识、Host、Sandbox、模板、快照/卷、网络、生命周期、操作、MCP 与管理。用对授权测试主体的定向 UI E2E 核对实际请求、状态和副作用。（UI-01）
+- [ ] 4.12 完成环境目录多值属性、绑定与历史、Provider、TestTarget/TestPlan、矩阵与结果页面。用实际操作验证配置保存、换会话找回、预览超限、取消、失败复跑、过期/阻塞与手机布局和主题。（UI-02）
+  - Chromium 在 390 px 下创建独立应用、运行器和依赖配置，从 PostgreSQL 读回拓扑并检查真实受阻预检。已配置 Native 的执行证据由独立硬件用例覆盖。 [控制台](../../../reports/management-console.md) · [多镜像](../../../reports/native-dag.md)
+
+## 5. 私有部署与交付验收
+
+- [x] 5.1 完成交付 Compose、受控 TLS/反代、初始化账户、持久目录、环境探测、迁移、监控和健康检查。实际在隔离环境启动、登录、重启并验证持久数据和管理网隔离。（OPS-01）
+  - 隔离 Compose 已实测受信 HTTPS、管理网回环、租户隔离、健康检查、重启续办和 9 项 Chromium 用例。`/metrics` 对照数据库中的待处理和完成操作验证，并核对未经认证和跨租户访问。 [部署报告](../../../reports/deployment.md)
+- [ ] 5.2 完成固定 E2B 官方安装/探测、Native systemd/Guest 构建/网络脚本、Connector 和环境/浏览器构建。验证版本和安装幂等，从 `kvm2` 隔离 Native 验收开始，在满足前置的独立环境执行完整 E2B 及浏览器实测。（OPS-01、RUNTIME-01）
+- [ ] 5.3 完成升级、卸载、孤儿清理、备份和恢复脚本与运维手册。演练 v2 升级/回退并核对 PostgreSQL、manifest/字节、测试产物、权限与 RPO，分别记录真实旧实例/客户端和合成迁移证据。确认正常卸载保留业务数据。（OPS-01、PROJ-01、WS-01）
+  - 隔离 Compose 已验证卸载重装、重启续办、HTTPS、锁定版 Chromium 和损坏归档拒绝。`0023` 到 `0024` 备份升级及回退核验通过。`0026` 备份在独立 Rocky 10.3 节点恢复，复核权限、迁移与确切文件字节。真实 v2 仍需要旧基线。 [部署报告](../../../reports/deployment.md) · [Rocky 跨节点](../../../reports/rocky-cross-node.md)
+- [ ] 5.4 执行授权的全量项目验收，包括真实 Web/MCP/REST 的 Git 断线恢复、无 Git Linux 三引擎两个矩阵策略、绑定复用/失效、双 Provider 状态与硬期限、持久数据和远端浏览器。验收报告追踪 48 个项目环境向量、Git 向量与 `docs/ACCEPTANCE.md` A–K 的实际证据。（全部 Must）
+- [ ] 5.5 独立 Code Review 核对协议兼容、数据库迁移和 CAS、租户边界、Guest 执行和资源所有权、镜像计划及矩阵结果。补跑修复影响范围，保存可定位的审查结果、故障证据、资源清理和恢复点。（全部 Must）
+- [ ] 5.6 提供可复核的使用与运维文档、环境与版本报告、OpenAPI 和 schema、源码/许可证及脱敏交付 ZIP。按 36 个需求 ID 核对实现、命令、版本、结果、日志/截图或剩余验证。包内敏感与临时产物清单通过检查。（全部 Must）

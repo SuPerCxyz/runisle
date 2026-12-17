@@ -1,0 +1,22 @@
+[Unit]
+Description=RunIsle Native Firecracker Host Agent
+ConditionVirtualization=!container
+ConditionPathExists=/dev/kvm
+
+[Service]
+Type=exec
+User=root
+Group=root
+UMask=0077
+RuntimeDirectory=runisle-native
+RuntimeDirectoryMode=0711
+StateDirectory=runisle-native
+StateDirectoryMode=0700
+ExecStart=/usr/local/bin/runisle-native-host /etc/runisle/native-host.json
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=25s
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

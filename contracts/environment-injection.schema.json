@@ -1,0 +1,680 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.runisle.invalid/v1alpha1/environment-injection.schema.json",
+  "title": "RunIsle EnvironmentInjectionProfile v1alpha1",
+  "description": "V4 设计契约；只描述普通配置和 secret 引用。秘密值由 Web 独立凭据输入接口收取并加密保存，本配置、MCP 与配置导出均不携带秘密值。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "runisle.io/v1alpha1"
+    },
+    "kind": {
+      "const": "EnvironmentInjectionProfile"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "user"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "project"
+                },
+                "projectId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$"
+                }
+              },
+              "required": [
+                "kind",
+                "projectId"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "sandbox"
+                },
+                "sandboxId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$"
+                }
+              },
+              "required": [
+                "kind",
+                "sandboxId"
+              ]
+            }
+          ]
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63,
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1024
+                  },
+                  "type": {
+                    "const": "environment"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                  },
+                  "value": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 8192
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "name",
+                  "value"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63,
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1024
+                  },
+                  "type": {
+                    "const": "secret_environment"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                  },
+                  "secretRef": {
+                    "$ref": "#/$defs/secretRef"
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "name",
+                  "secretRef",
+                  "required"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63,
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1024
+                  },
+                  "type": {
+                    "const": "file"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "pattern": "^/[^\\u0000\\r\\n]*$",
+                    "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 4,
+                    "pattern": "^0[0-7]{3}$"
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1048576
+                  },
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  },
+                  "group": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "path",
+                  "mode",
+                  "content",
+                  "owner",
+                  "group"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63,
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1024
+                  },
+                  "type": {
+                    "const": "secret_file"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024,
+                    "pattern": "^/run/runisle/credentials/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$",
+                    "description": "仅允许平台凭据 tmpfs 命名空间；语义校验额外拒绝 . 与 ..，默认禁止写入持久磁盘。"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "0400",
+                      "0600"
+                    ]
+                  },
+                  "secretRef": {
+                    "$ref": "#/$defs/secretRef"
+                  },
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  },
+                  "group": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  },
+                  "activation": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "environment"
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128,
+                              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "name"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "symlink"
+                            },
+                            "path": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 4096,
+                              "pattern": "^/[^\\u0000\\r\\n]*$",
+                              "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+                            },
+                            "replaceExisting": {
+                              "type": "boolean",
+                              "default": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "path",
+                            "replaceExisting"
+                          ]
+                        }
+                      ]
+                    },
+                    "maxItems": 16,
+                    "minItems": 0
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "path",
+                  "mode",
+                  "secretRef",
+                  "owner",
+                  "group",
+                  "required"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63,
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1024
+                  },
+                  "type": {
+                    "const": "ssh_key"
+                  },
+                  "secretRef": {
+                    "$ref": "#/$defs/secretRef"
+                  },
+                  "passphraseSecretRef": {
+                    "$ref": "#/$defs/secretRef"
+                  },
+                  "knownHostsRef": {
+                    "$ref": "#/$defs/artifactRef"
+                  },
+                  "executionUser": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  },
+                  "hosts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "alias": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 253,
+                          "pattern": "^[A-Za-z0-9_.-]+$"
+                        },
+                        "hostName": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 253,
+                          "pattern": "^[A-Za-z0-9_.:-]+$"
+                        },
+                        "port": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 65535,
+                          "default": 22
+                        },
+                        "user": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 32,
+                          "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                        }
+                      },
+                      "required": [
+                        "alias",
+                        "hostName",
+                        "user"
+                      ]
+                    },
+                    "maxItems": 32,
+                    "minItems": 1
+                  },
+                  "keyLifetimeSeconds": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 86400
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "secretRef",
+                  "knownHostsRef",
+                  "executionUser",
+                  "hosts",
+                  "required"
+                ],
+                "description": "经 Guest ssh-agent 使用；平台设置 BatchMode 与严格主机身份验证。不启动 Sandbox 的 SSH 服务、不映射端口。"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 63,
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1024
+                  },
+                  "type": {
+                    "const": "init_script"
+                  },
+                  "shell": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 65536
+                  },
+                  "interpreter": {
+                    "type": "string",
+                    "enum": [
+                      "/bin/sh",
+                      "/bin/bash"
+                    ]
+                  },
+                  "workingDirectory": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "pattern": "^/[^\\u0000\\r\\n]*$",
+                    "description": "Guest 内绝对路径；服务端还必须拒绝 ..、符号链接逃逸、保留目录和不被授权的覆盖。不是宿主机路径。"
+                  },
+                  "executionUser": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[a-z_][a-z0-9_-]*[$]?$"
+                  },
+                  "timeoutSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600
+                  },
+                  "credentialEntryIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 63,
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "maxItems": 100,
+                    "minItems": 0,
+                    "uniqueItems": true
+                  },
+                  "runOn": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "first_start",
+                        "cold_start",
+                        "fork",
+                        "cold_restore"
+                      ]
+                    },
+                    "maxItems": 4,
+                    "minItems": 1,
+                    "uniqueItems": true
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "shell",
+                  "interpreter",
+                  "workingDirectory",
+                  "executionUser",
+                  "timeoutSeconds",
+                  "runOn",
+                  "required"
+                ]
+              }
+            ]
+          },
+          "maxItems": 200,
+          "minItems": 1
+        },
+        "refreshPolicy": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "const": "next_execution"
+                }
+              },
+              "required": [
+                "mode"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "const": "restart_declared_services"
+                },
+                "services": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9_.@:-]+\\.service$"
+                  },
+                  "maxItems": 32,
+                  "minItems": 1,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "mode",
+                "services"
+              ]
+            }
+          ]
+        },
+        "missingRequiredPolicy": {
+          "const": "block_ready"
+        }
+      },
+      "required": [
+        "scope",
+        "entries",
+        "refreshPolicy",
+        "missingRequiredPolicy"
+      ]
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "$defs": {
+    "secretRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$"
+            },
+            "versionPolicy": {
+              "const": "latest_active"
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "id",
+            "versionPolicy"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$"
+            },
+            "versionPolicy": {
+              "const": "pinned"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "id",
+            "versionPolicy",
+            "version"
+          ]
+        }
+      ]
+    },
+    "artifactRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$"
+        },
+        "digest": {
+          "type": "string",
+          "minLength": 71,
+          "maxLength": 71,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "digest"
+      ]
+    }
+  }
+}

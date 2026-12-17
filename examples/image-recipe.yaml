@@ -1,0 +1,82 @@
+# V4 设计契约示例，不是现有产品的可执行配置。
+# template ID、revision 和 digest 必须替换为平台 Admin 已发布模板的真实值。
+apiVersion: runisle.io/v1alpha1
+kind: ImageRecipe
+metadata:
+  name: rocky-system-debug
+  description: 基于平台 Rocky 模板构建开发与系统调试环境
+  requestedVersion: "1.0.0"
+  labels:
+    task: development-debug
+spec:
+  baseTemplateRef:
+    id: tpl-rocky9-x86-64
+    revision: 1
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  resources:
+    vcpu: 2
+    memoryMiB: 4096
+    rootDiskGiB: 30
+  packages:
+    install:
+      - name: git
+      - name: gcc
+      - name: make
+      - name: gdb
+      - name: strace
+      - name: python3
+      - name: jq
+      - name: device-mapper-multipath
+    remove: []
+  environment:
+    TZ: Asia/Shanghai
+  directories:
+    - path: /workspace
+      mode: "0755"
+      owner: root
+      group: root
+  files:
+    - path: /etc/profile.d/runisle-development.sh
+      mode: "0644"
+      owner: root
+      group: root
+      content: |
+        export TZ=Asia/Shanghai
+  sysctl:
+    fs.inotify.max_user_watches: 524288
+  build:
+    timeoutSeconds: 3600
+    networkPolicyRef: policy-package-repositories
+    credentialProfiles: []
+    steps:
+      - name: verify-workspace-path
+        workingDirectory: /
+        timeoutSeconds: 30
+        run:
+          executable: /usr/bin/test
+          args: ["-d", "/workspace"]
+  validation:
+    checks:
+      - name: git-version
+        executable: /usr/bin/git
+        args: ["--version"]
+        timeoutSeconds: 30
+      - name: gdb-version
+        executable: /usr/bin/gdb
+        args: ["--version"]
+        timeoutSeconds: 30
+      - name: python-version
+        executable: /usr/bin/python3
+        args: ["--version"]
+        timeoutSeconds: 30
+  cleanup:
+    packageCaches: true
+    buildTemporaryFiles: true
+  declaredCapabilities:
+    - git
+    - gdb
+    - strace
+    - python
+# 软件包具体版本由构建时解析并写入 resolved manifest。
+# 需要严格重建时使用已验证软件源快照并在 install 项中固定 version。
+# image runtime、architecture、kernel、Guest Agent 来源继承模板，不允许在这里覆盖。

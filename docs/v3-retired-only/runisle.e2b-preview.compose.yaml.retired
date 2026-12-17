@@ -1,0 +1,39 @@
+# Optional single-worker channel. No new TCP port is exposed.
+x-preview: &preview
+  RUNISLE_CONSOLE_ORIGIN: "${RUNISLE_CONSOLE_ORIGIN:?}"
+  RUNISLE_PREVIEW_ORIGIN: "${RUNISLE_PREVIEW_ORIGIN:?}"
+  RUNISLE_PREVIEW_LISTEN: "unix:/run/runisle-preview/public/gateway.sock"
+
+x-auth: &auth
+  type: bind
+  source: "${RUNISLE_STATE_DIR:?}/preview/auth"
+  target: /run/runisle-preview/auth
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-private: &private
+  type: bind
+  source: "${RUNISLE_STATE_DIR:?}/preview/private"
+  target: /run/runisle-preview/private
+  bind:
+    create_host_path: false
+
+services:
+  api:
+    environment: *preview
+    volumes:
+      - *auth
+      - <<: *private
+        read_only: true
+      - type: bind
+        source: "${RUNISLE_STATE_DIR:?}/preview/public"
+        target: /run/runisle-preview/public
+        bind:
+          create_host_path: false
+
+  worker:
+    environment: *preview
+    volumes:
+      - *auth
+      - *private

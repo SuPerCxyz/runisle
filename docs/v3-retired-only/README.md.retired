@@ -1,0 +1,97 @@
+# RunIsle V4 单机试用版
+
+[从登录到保存和恢复](docs/V4_TRIAL.md) · [本版验证结果](reports/v4-single-0061.md) · [44 项实施状态](checklists/v4/implementation-status.csv) · [V4 需求](docs/v4/RunIsle_V4_Master_Prompt.md) · [API](contracts/openapi.json)
+
+本包对应 0061 和第二版管理台。实际 MCP 工具按已注册能力和权限发现。Guest 入站预览、服务端口映射、跨 VM 测试通道和普通用户基础镜像登记均已停用。下文为 V3 迁移背景，其中的旧授权、部署入口和验收结论不适用于本版。
+
+---
+
+# MicroVM Studio v3
+
+2026-12-10 发布的 v3 规格。资料更新至 2026-12-14（上海时间）。本修订在 0060 基准上增加[目录旧基线比较](docs/CONNECTOR_USAGE.md#旧基线的本地比较)、[浏览器环境诊断](docs/E2E_TESTING.md#按固定环境和目标核查浏览器)和[最小测试镜像权限修正](reports/native-systemd.md)。各项证据均标明验证范围。
+
+**持久化项目 + 跨会话环境档案 + 多属性镜像 + 多镜像任务 + 非 Git E2E 测试矩阵 + E2B/Firecracker + 完整 Web/MCP。**
+
+本目录包含 RunIsle 控制面、Web 管理台、MCP 服务、项目存储和运行时实现，以及完整产品规格。控制面可用 Compose 启动。各项实现、实测结果及余项见验收记录。 [部署手册](docs/DEPLOYMENT.md) · [验收记录](reports/acceptance.md)
+
+**0060 受验基准的浏览器限制**
+
+锁定版 Native Playwright 测试执行器在检查页面时，未能阻止跳转到未授权的另一个回环端口。只在隔离、受信且无敏感凭据的合成测试环境中使用，所有可达服务均须获得明确授权。涉及不受信页面、未经许可的跳转或一般互联网导航时，请停用这条执行路径。旧镜像需要换成已复验的新构建并重新探测。详见[PE-036 执行结果](reports/native-test-run.md#0060-跳转约束未通过)。
+
+## 使用
+
+[成员、项目授权与密钥](docs/ACCESS_MANAGEMENT.md) · [隔离恢复与授权复核](docs/ISOLATED_RESTORE.md) · [环境选择验收](reports/environment-vectors.md) · [E2B 固定构建与别名](reports/e2b-alias.md)
+
+[工作区自动保存和到期恢复](docs/LIFECYCLE.md#工作区自动保存与恢复窗口) · [逐工具 MCP 验收](reports/mcp-acceptance.md) · [受信仓库别名](docs/REPOSITORY_ALIASES.md) · [私有仓库凭据与轮换](docs/REPOSITORY_SECRETS.md) · [审批并推送 Git 分支](docs/REPOSITORY_PUSH.md)
+
+[Native systemd 安装](docs/NATIVE_SYSTEMD.md) · [单节点持久卷和独立备份](docs/LOCAL_VOLUMES.md) · [构建与发布固定模板](docs/IMAGE_BUILDS.md) · [项目保留与删除审批](docs/PROJECT_RETENTION.md)
+
+控制面备份只覆盖数据库和对象目录。使用独立 Native Host 时，部署升级前还要备份实际工作盘和主机身份。
+
+一期推荐[单节点单盘安装](docs/SINGLE_DISK.md)。下例在 Linux 本机一块 ext4 或 XFS 盘上启动控制面，使用本地 Docker，状态目录需是新的路径，父目录需已存在。将 `/` 换成实际挂载点。若要一并检查同机 E2B 或 Native，先按手册准备对应运行时并选择检查范围。启动真实沙箱时按[同机 Embed 受控连接](docs/SINGLE_NODE_EMBED.md)复核两次启动和镜像。原安装按[升级和登记步骤](docs/SINGLE_DISK.md#5-旧部署升级登记和回退)操作。
+
+~~~bash
+export RUNISLE_DISK_ANCHOR=/
+bash scripts/check-environment.sh --single-disk ../runisle-state
+bash scripts/control-plane.sh up ../runisle-state 8080
+bash scripts/control-plane.sh check-disk ../runisle-state
+bash scripts/control-plane.sh init-admin ../runisle-state demo 'Demo' 'Administrator'
+~~~
+
+打开控制台 `http://127.0.0.1:8080`，使用初始化命令所指文件中的 `token` 登录。静态页面、REST 和 MCP 共用这个地址。 [快速开始](docs/QUICKSTART.md) · [部署](docs/DEPLOYMENT.md) · [日常运维](docs/OPERATIONS.md) · [排障](docs/TROUBLESHOOTING.md)
+
+恢复旧数据前先执行[隔离恢复与撤权复核](docs/ISOLATED_RESTORE.md)。默认兼容恢复命令会立即启动后台任务，旧授权可能重新生效。 [实测记录](reports/business-recovery.md) · [受控远端读取](docs/REMOTE_FETCH.md) · [项目签章](docs/APPLICATION_IDENTITIES.md)
+
+部署多运行节点前阅读[固定计划与自动选址](docs/DEPLOYMENT.md#自动选择与固定环境)、[本地工作盘与独立备份](docs/LOCAL_VOLUMES.md)及[双节点恢复验收](reports/native-two-hosts.md)。项目侧可通过[本地 Connector](docs/CONNECTOR_USAGE.md)同步代码和登记目录，或使用[项目清单签章与受信签发方](docs/APPLICATION_IDENTITIES.md)登记独立身份。E2B 终端需要[已核验的新模板](docs/E2B_TERMINAL.md)。启用[私有 HTTP 预览](docs/GUEST_PREVIEW.md)前准备独立 HTTPS 站点，并按部署方式配置网关与受托 worker。
+
+## 产品目标
+
+- 一项目可以有多个Git/非Git来源，也可以只有测试suite与目标服务。
+- 服务端保存多套环境：scope/task/role/target绑定profile revision，历史记录实际镜像、语言/浏览器版本、参数、结果和产物。
+- 新会话先找项目，再找适合任务的环境；已保存配置无需重新录入，变更指纹或能力失效才复核。
+- 一个镜像可以带多个语言/版本/浏览器属性；一个项目/任务也可组合多个镜像。安装、激活、验证分开。
+- E2E矩阵支持同镜像多浏览器或多镜像、组件DAG、独立cell/attempt、并发限制、覆盖率与失败产物。
+- 默认复用独立E2B Runtime，保留NativeFirecrackerProvider；两个后端不共管同一资源。
+- 原有项目持久化、Git识别/增量同步、多Agent、调试、知识库、生命周期和定时删除完整保留。
+
+## 阅读导航
+
+| 文件 | 主要内容 |
+| --- | --- |
+| MASTER_PROMPT.md | 独立全量开发提示词 |
+| AGENTS.md | 实施规则、真实性、权限与跨模块不变量 |
+| docs/PRD.md / ROADMAP.md / ACCEPTANCE.md | 全量需求、实施依赖、验收 |
+| docs/ARCHITECTURE.md / DOMAIN_CONTRACTS.md / DATA_MODEL.md | 架构、统一字段与表/一致性设计 |
+| docs/PROJECT_IDENTITY_AND_ENVIRONMENT_HISTORY.md | 非Git身份、跨会话多环境档案 |
+| docs/ENVIRONMENT_CATALOG_AND_SELECTION.md | 多属性镜像、多个版本、AI约束与确定性匹配 |
+| docs/E2E_TESTING.md | 测试目标、矩阵、浏览器Provider、隔离与产物 |
+| docs/RUNTIME_PROVIDERS.md / E2B_GAP_ANALYSIS.md | E2B复用边界、Native与能力映射 |
+| docs/PROJECT_WORKSPACES.md / GIT_IDENTITY_AND_SYNC.md | 源码持久化、增量同步、身份与冲突 |
+| docs/SESSIONS_TASKS_KNOWLEDGE.md | 多Agent、业务会话与知识索引 |
+| docs/API_SPEC.md / MCP_SPEC.md / contracts/ | REST/MCP、132工具Schema和合同报告 |
+| docs/UI_DESIGN.md | shadcn成熟模板、全部页面、环境与矩阵管理 |
+| docs/LIFECYCLE.md / FIRECRACKER_CAPABILITIES.md | 生命周期、TTL、实际底层边界 |
+| docs/SECURITY.md / DEPLOYMENT.md | 权限、凭证、部署、升级和备份恢复 |
+| docs/COMPETITOR_REVIEW.md / SOURCES.md | 官方来源与工程设计边界 |
+| examples/ | 合成Git/项目环境向量与MCP调用正负例 |
+| PACKAGE_VALIDATION.md / CHECKSUMS.sha256 | 初始产品规格资料的历史验证与摘要。交付源码使用 DELIVERY_SHA256SUMS |
+
+## 默认实施路线
+
+Go/PostgreSQL控制面；React/TypeScript/Vite/shadcn dashboard-01前端；独立E2B Runtime经Adapter接入，Native后端保持独立。代码对象/checkpoint使用持久存储，执行目录从固定版本物化；E2B Volume须经完整数据面与限制验证后启用。远端浏览器通过单独BrowserExecutionProvider连接。
+
+保存profile≠保存代码；代码checkpoint≠VM snapshot；运行历史≠默认绑定；WebKit on Linux≠真实Safari；最后一次成功≠当前依赖仍兼容。这些区别在页面、API和MCP统一表达。
+
+## 验证本包
+
+安装 `scripts/requirements.txt` 后运行 `python3 scripts/validate_spec.py --report ../RunIsle-spec-validation.json`，检查文档引用、JSON Schema 和合成输入输出。产品入口与实机结果见[验收记录](reports/acceptance.md)。
+
+使用版本锁中的 Go 和 Python，在工程根目录生成源码复验包。命令从当前 REST 路由导出 OpenAPI 3.1，随源码写入 ZIP 内的 `contracts/openapi.json`。
+
+~~~bash
+runisle_export_dir=$(mktemp -d ../runisle-export.XXXXXXXX)
+python3 scripts/package-source.py "$runisle_export_dir/RunIsle-v3-source.zip" > "$runisle_export_dir/RunIsle-v3-source.zip.sha256"
+(cd "$runisle_export_dir" && sha256sum -c RunIsle-v3-source.zip.sha256)
+~~~
+
+包内 `DELIVERY_SHA256SUMS` 记录每个源码和证据文件的摘要。解压后进入项目根目录，运行 `sha256sum -c DELIVERY_SHA256SUMS`。原规格包的 `CHECKSUMS.sha256` 随规格资料保留，只适用于初始资料。跨版本切换 Docker 构建时先[检查实际构建输入](docs/DEPLOYMENT.md#离线源码包与-docker-构建输入)。
